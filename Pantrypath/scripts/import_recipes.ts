@@ -1,0 +1,197 @@
+/** Import the checked-in PantryPath JSON catalog into PostgreSQL in bounded batches. */
+import { createReadStream, promises as fs } from 'node:fs';
+import { resolve } from 'node:path';
+import { Pool, type PoolClient } from 'pg';
+
+type Recipe = { id: string; title: string; required: string[]; optional: string[]; minutes: number; spice: number; heaviness: number; effort: number; tags: string[] };
+type Ingredient = { id: string; category: string; isStaple: boolean };
+type RecipeMeta = { cuisine?: string; category?: string; image?: string; description?: string; steps?: string[] };
+type Substitution = { from: string; to: string[]; note?: string };
+
+const ROOT = resolve(import.meta.dirname, '..');
+const DEFAULT_BATCH_SIZE = 200;
+
+function label(id: string) { return id.replaceAll('-', ' '); }
+function isRecipe(value: unknown): value is Recipe {
+  const item = value as Partial<Recipe>;
+  return !!item && typeof item.id === 'string' && typeof item.title === 'string' &&
+    Array.isArray(item.required) && Array.isArray(item.optional) && Array.isArray(item.tags);
+}
+function isIngredient(value: unknown): value is Ingredient {
+  const item = value as Partial<Ingredient>;
+  return !!item && typeof item.id === 'string' && typeof item.category === 'string' && typeof item.isStaple === 'boolean';
+}
+
+/** Stream one top-level JSON array item at a time, keeping only one record in memory. */
+async function streamJsonArray(path: string, onValue: (value: unknown) => Promise<void>) {
+  const stream = createReadStream(path, { encoding: 'utf8' });
+  let started = false, depth = 0, quoted = false, escaped = false, value = '';
+  for await (const chunk of stream) for (const character of chunk) {
+    if (!started) { if (character === '[') started = true; continue; }
+    if (depth === 0) {
+      if (/\s|,/.test(character)) continue;
+      if (character === ']') return;
+      if (character !== '{') throw new Error(`${path} must contain an array of objects`);
+      depth = 1; value = character; continue;
+    }
+    value += character;
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') quoted = false;
+    } else if (character === '"') quoted = true;
+    else if (character === '{' || character === '[') depth += 1;
+    else if (character === '}' || character === ']') {
+      depth -= 1;
+      if (depth === 0) await onValue(JSON.parse(value));
+    }
+  }
+  throw new Error(`${path} ended before its JSON array closed`);
+}
+
+/** Stream metadata object entries; metadata is intentionally not loaded as one 9 MB object. */
+async function streamJsonObject(path: string, onEntry: (key: string, value: unknown) => Promise<void>) {
+  const stream = createReadStream(path, { encoding: 'utf8' });
+  let started = false, depth = 0, quoted = false, escaped = false, entry = '';
+  const emit = async () => {
+    if (!entry.trim()) return;
+    const parsed = JSON.parse(`{${entry}}`) as Record<string, unknown>;
+    const [key, value] = Object.entries(parsed)[0] ?? [];
+    if (key === undefined) throw new Error(`Invalid metadata entry in ${path}`);
+    await onEntry(key, value);
+  };
+  for await (const chunk of stream) for (const character of chunk) {
+    if (!started) { if (character === '{') started = true; continue; }
+    if (!quoted && depth === 0 && character === '}') { await emit(); return; }
+    if (!quoted && depth === 0 && character === ',') { await emit(); entry = ''; continue; }
+    if (!entry && /\s/.test(character)) continue;
+    entry += character;
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') quoted = false;
+    } else if (character === '"') quoted = true;
+    else if (character === '{' || character === '[') depth += 1;
+    else if (character === '}' || character === ']') depth -= 1;
+  }
+  throw new Error(`${path} ended before its JSON object closed`);
+}
+
+function placeholders(rows: readonly unknown[][], width: number) {
+  const values = rows.flat();
+  const sql = rows.map((_, row) => `(${Array.from({ length: width }, (_, column) => `$${row * width + column + 1}`).join(', ')})`).join(', ');
+  return { sql, values };
+}
+
+async function upsertIngredients(client: PoolClient, rows: Ingredient[]) {
+  const query = placeholders(rows.map(item => [item.id, label(item.id), item.category, item.isStaple]), 4);
+  await client.query(`insert into ingredients (id, name, category, is_staple) values ${query.sql}
+    on conflict (id) do update set name = excluded.name, category = excluded.category, is_staple = excluded.is_staple`, query.values);
+}
+
+async function upsertRecipes(client: PoolClient, rows: Recipe[]) {
+  const query = placeholders(rows.map(item => [item.id, item.title, item.minutes, item.spice, item.heaviness, item.effort, item.tags]), 7);
+  await client.query(`insert into recipes (id, title, minutes, spice, heaviness, effort, tags) values ${query.sql}
+    on conflict (id) do update set title = excluded.title, minutes = excluded.minutes, spice = excluded.spice,
+      heaviness = excluded.heaviness, effort = excluded.effort, tags = excluded.tags, updated_at = now()`, query.values);
+  await client.query('delete from recipe_ingredients where recipe_id = any($1::text[])', [rows.map(row => row.id)]);
+  const links = rows.flatMap(recipe => [
+    ...new Set(recipe.required).values(),
+  ].map(ingredient => [recipe.id, ingredient, true, null] as unknown[]).concat(
+    [...new Set(recipe.optional)].filter(ingredient => !recipe.required.includes(ingredient)).map(ingredient => [recipe.id, ingredient, false, null] as unknown[]),
+  ));
+  if (links.length) {
+    const linkQuery = placeholders(links, 4);
+    await client.query(`insert into recipe_ingredients (recipe_id, ingredient_id, is_required, original_quantity) values ${linkQuery.sql}`, linkQuery.values);
+  }
+}
+
+async function updateMetadata(client: PoolClient, rows: Array<[string, RecipeMeta]>) {
+  const query = placeholders(rows.map(([id, meta]) => [id, meta.cuisine ?? null, meta.category ?? null, meta.image ?? null,
+    meta.description ?? null, JSON.stringify(meta.steps ?? [])]), 6);
+  await client.query(`update recipes as recipe set cuisine = source.cuisine, category = source.category,
+    image_url = source.image_url, description = source.description, instructions = source.instructions::jsonb, updated_at = now()
+    from (values ${query.sql}) as source(id, cuisine, category, image_url, description, instructions)
+    where recipe.id = source.id`, query.values);
+}
+
+async function importSubstitutions(client: PoolClient, substitutions: Substitution[], ingredientIds: ReadonlySet<string>) {
+  await client.query('delete from substitutions');
+  let skipped = 0;
+  for (const substitution of substitutions) {
+    // The initial 400-ingredient catalog cannot represent a replacement that
+    // refers to an omitted ingredient. Skip the whole bundle, never a portion.
+    if (!ingredientIds.has(substitution.from) || substitution.to.some(id => !ingredientIds.has(id))) {
+      skipped++;
+      continue;
+    }
+    const inserted = await client.query<{ id: string }>('insert into substitutions (from_ingredient_id, note) values ($1, $2) returning id', [substitution.from, substitution.note ?? '']);
+    for (const ingredient of substitution.to) await client.query('insert into substitution_replacements (substitution_id, ingredient_id) values ($1, $2)', [inserted.rows[0].id, ingredient]);
+  }
+  return skipped;
+}
+
+async function verify(client: PoolClient, expectedRecipes: number, expectedIngredients: number, expectedLinks: number) {
+  const result = await client.query<{ recipes: string; ingredients: string; links: string; dangling: string }>(`select
+    (select count(*) from recipes) as recipes, (select count(*) from ingredients) as ingredients,
+    (select count(*) from recipe_ingredients) as links,
+    (select count(*) from recipe_ingredients ri left join ingredients i on i.id = ri.ingredient_id where i.id is null) as dangling`);
+  const counts = result.rows[0];
+  if (Number(counts.recipes) !== expectedRecipes || Number(counts.ingredients) !== expectedIngredients ||
+      Number(counts.links) !== expectedLinks || Number(counts.dangling) !== 0) throw new Error(`Import verification failed: ${JSON.stringify(counts)}`);
+  console.log(`Verified ${counts.recipes} recipes, ${counts.ingredients} ingredients, and ${counts.links} ingredient links.`);
+}
+
+async function main() {
+  const dryRun = process.argv.includes('--dry-run');
+  const batchSizeIndex = process.argv.indexOf('--batch-size');
+  const batchSize = batchSizeIndex >= 0 ? Number(process.argv[batchSizeIndex + 1]) : DEFAULT_BATCH_SIZE;
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 500) throw new Error('--batch-size must be an integer from 1 to 500');
+  const files = { recipes: resolve(ROOT, 'data/recipes.json'), ingredients: resolve(ROOT, 'data/ingredients.json'), metadata: resolve(ROOT, 'data/recipe-meta.json'), substitutions: resolve(ROOT, 'data/substitutions.json') };
+  await Promise.all(Object.values(files).map(path => fs.access(path)));
+  const ingredients: Ingredient[] = [];
+  await streamJsonArray(files.ingredients, async value => { if (!isIngredient(value)) throw new Error('Invalid ingredient record'); ingredients.push(value); });
+  let recipeCount = 0, linkCount = 0, metadataCount = 0, malformed = 0;
+  if (dryRun) {
+    await streamJsonArray(files.recipes, async value => { if (isRecipe(value)) { recipeCount++; linkCount += new Set([...value.required, ...value.optional]).size; } else malformed++; });
+    await streamJsonObject(files.metadata, async (_id, value) => {
+      if (!value || typeof value !== 'object') throw new Error('Invalid recipe metadata record');
+      metadataCount++;
+    });
+    console.log(JSON.stringify({ dryRun: true, recipes: recipeCount, ingredients: ingredients.length,
+      recipeMetadata: metadataCount, ingredientLinks: linkCount, malformed }, null, 2));
+    if (malformed) process.exitCode = 1;
+    return;
+  }
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required. Copy .env.example to .env.local and set the Supabase transaction-pooler URL.');
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 2 });
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    await upsertIngredients(client, ingredients);
+    let batch: Recipe[] = [];
+    await streamJsonArray(files.recipes, async value => {
+      if (!isRecipe(value)) { malformed++; console.error('Skipping malformed recipe record'); return; }
+      batch.push(value); recipeCount++; linkCount += new Set([...value.required, ...value.optional]).size;
+      if (batch.length === batchSize) { await upsertRecipes(client, batch); console.log(`Imported ${recipeCount} recipes`); batch = []; }
+    });
+    if (batch.length) await upsertRecipes(client, batch);
+    let metadataBatch: Array<[string, RecipeMeta]> = [];
+    await streamJsonObject(files.metadata, async (id, value) => {
+      metadataBatch.push([id, value as RecipeMeta]);
+      if (metadataBatch.length === batchSize) { await updateMetadata(client, metadataBatch); metadataBatch = []; }
+    });
+    if (metadataBatch.length) await updateMetadata(client, metadataBatch);
+    const substitutions = JSON.parse(await fs.readFile(files.substitutions, 'utf8')) as Substitution[];
+    const skippedSubstitutions = await importSubstitutions(client, substitutions, new Set(ingredients.map(ingredient => ingredient.id)));
+    await client.query(`insert into ingredient_stats (ingredient_id, required_recipe_count, refreshed_at)
+      select ingredient_id, count(*), now() from recipe_ingredients where is_required group by ingredient_id
+      on conflict (ingredient_id) do update set required_recipe_count = excluded.required_recipe_count, refreshed_at = excluded.refreshed_at`);
+    await verify(client, recipeCount, ingredients.length, linkCount);
+    await client.query('commit');
+    console.log(`Import complete. ${malformed} malformed recipes and ${skippedSubstitutions} unsupported substitutions skipped.`);
+  } catch (error) { await client.query('rollback'); throw error; }
+  finally { client.release(); await pool.end(); }
+}
+
+void main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exitCode = 1; });

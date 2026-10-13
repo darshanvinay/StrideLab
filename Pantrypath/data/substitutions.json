@@ -1,0 +1,7 @@
+[
+  { "from": "butter", "to": ["olive-oil"], "note": "For sautéing; changes flavor and is not a general baking replacement." },
+  { "from": "milk", "to": ["oat-milk"], "note": "Use unsweetened oat milk; flavor and texture may change." },
+  { "from": "lemon-juice", "to": ["lime-juice"], "note": "Adds a different citrus flavor." },
+  { "from": "green-onion", "to": ["onion"], "note": "Use a smaller amount; raw onion is stronger." },
+  { "from": "cilantro", "to": ["parsley"], "note": "Works as a garnish, with a different flavor." }
+]

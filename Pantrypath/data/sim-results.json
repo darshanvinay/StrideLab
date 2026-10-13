@@ -1,0 +1,1247 @@
+{
+  "config": {
+    "trials": 100,
+    "seed": 42,
+    "recipeCount": 25,
+    "ingredientCount": 114,
+    "topK": 5,
+    "sampling": "with replacement",
+    "mood": {},
+    "weights": "uniform",
+    "statistics": "successful trials only; unresolved trials reported separately",
+    "baseline": "random order among ingredients required by remaining viable recipes",
+    "rankingTies": "recipe ID ascending"
+  },
+  "adaptive": {
+    "summary": {
+      "trials": 100,
+      "successes": 100,
+      "unresolved": 0,
+      "successRate": 1,
+      "median": 3,
+      "mean": 3.16,
+      "p90": 6
+    },
+    "trials": [
+      {
+        "targetId": "recipe-000016",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000012",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 1
+      },
+      {
+        "targetId": "recipe-000022",
+        "questions": 8,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000017",
+        "questions": 7,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000005",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000014",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000007",
+        "questions": 1,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000016",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000022",
+        "questions": 8,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000012",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 1
+      },
+      {
+        "targetId": "recipe-000007",
+        "questions": 1,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000023",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000019",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000005",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000013",
+        "questions": 1,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000016",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000001",
+        "questions": 4,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000012",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 1
+      },
+      {
+        "targetId": "recipe-000021",
+        "questions": 1,
+        "reachedTop5": true,
+        "finalRank": 3
+      },
+      {
+        "targetId": "recipe-000002",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000015",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000001",
+        "questions": 4,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000007",
+        "questions": 1,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000002",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000005",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000020",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000014",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000001",
+        "questions": 4,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000005",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000022",
+        "questions": 8,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000013",
+        "questions": 1,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000021",
+        "questions": 1,
+        "reachedTop5": true,
+        "finalRank": 3
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000012",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 1
+      },
+      {
+        "targetId": "recipe-000001",
+        "questions": 4,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000002",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000014",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000015",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000007",
+        "questions": 1,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000017",
+        "questions": 7,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000006",
+        "questions": 7,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000019",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000022",
+        "questions": 8,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000013",
+        "questions": 1,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000006",
+        "questions": 7,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000002",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000017",
+        "questions": 7,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000024",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 2
+      },
+      {
+        "targetId": "recipe-000003",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000024",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 2
+      },
+      {
+        "targetId": "recipe-000011",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000024",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 2
+      },
+      {
+        "targetId": "recipe-000004",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 3
+      },
+      {
+        "targetId": "recipe-000003",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000001",
+        "questions": 4,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000010",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000013",
+        "questions": 1,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000016",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000023",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000002",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000024",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 2
+      },
+      {
+        "targetId": "recipe-000007",
+        "questions": 1,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000005",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000014",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000021",
+        "questions": 1,
+        "reachedTop5": true,
+        "finalRank": 3
+      },
+      {
+        "targetId": "recipe-000004",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 3
+      },
+      {
+        "targetId": "recipe-000025",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000015",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000023",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000011",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000015",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000009",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000015",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000009",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000019",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000012",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 1
+      },
+      {
+        "targetId": "recipe-000022",
+        "questions": 8,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000025",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000023",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000011",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000014",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000003",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000020",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000023",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000003",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000012",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 1
+      }
+    ]
+  },
+  "baseline": {
+    "summary": {
+      "trials": 100,
+      "successes": 100,
+      "unresolved": 0,
+      "successRate": 1,
+      "median": 11,
+      "mean": 9.27,
+      "p90": 16
+    },
+    "trials": [
+      {
+        "targetId": "recipe-000016",
+        "questions": 11,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000012",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 1
+      },
+      {
+        "targetId": "recipe-000022",
+        "questions": 15,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000017",
+        "questions": 13,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000005",
+        "questions": 12,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000014",
+        "questions": 12,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000007",
+        "questions": 4,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000016",
+        "questions": 13,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000022",
+        "questions": 14,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000012",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 1
+      },
+      {
+        "targetId": "recipe-000007",
+        "questions": 9,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000023",
+        "questions": 13,
+        "reachedTop5": true,
+        "finalRank": 3
+      },
+      {
+        "targetId": "recipe-000019",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 12,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000005",
+        "questions": 13,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000013",
+        "questions": 17,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 11,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000016",
+        "questions": 17,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000001",
+        "questions": 12,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000012",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 1
+      },
+      {
+        "targetId": "recipe-000021",
+        "questions": 4,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000002",
+        "questions": 18,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000015",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000001",
+        "questions": 14,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000007",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000002",
+        "questions": 14,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000005",
+        "questions": 13,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000020",
+        "questions": 7,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000014",
+        "questions": 9,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000001",
+        "questions": 11,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000005",
+        "questions": 13,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000022",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000013",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 3
+      },
+      {
+        "targetId": "recipe-000021",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 14,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000012",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 1
+      },
+      {
+        "targetId": "recipe-000001",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000002",
+        "questions": 20,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000014",
+        "questions": 12,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000015",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000007",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000017",
+        "questions": 13,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000006",
+        "questions": 18,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 13,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000019",
+        "questions": 9,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000022",
+        "questions": 13,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000013",
+        "questions": 14,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000006",
+        "questions": 17,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 11,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 11,
+        "reachedTop5": true,
+        "finalRank": 3
+      },
+      {
+        "targetId": "recipe-000002",
+        "questions": 17,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000017",
+        "questions": 15,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 14,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 15,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000024",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 2
+      },
+      {
+        "targetId": "recipe-000003",
+        "questions": 15,
+        "reachedTop5": true,
+        "finalRank": 3
+      },
+      {
+        "targetId": "recipe-000024",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 2
+      },
+      {
+        "targetId": "recipe-000011",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000024",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 2
+      },
+      {
+        "targetId": "recipe-000004",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 3
+      },
+      {
+        "targetId": "recipe-000003",
+        "questions": 15,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000001",
+        "questions": 15,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000010",
+        "questions": 14,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000013",
+        "questions": 3,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000016",
+        "questions": 13,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000023",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000002",
+        "questions": 7,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 11,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000024",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 2
+      },
+      {
+        "targetId": "recipe-000007",
+        "questions": 11,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 15,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000005",
+        "questions": 16,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000014",
+        "questions": 15,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000021",
+        "questions": 4,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000004",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 3
+      },
+      {
+        "targetId": "recipe-000025",
+        "questions": 10,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000015",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000023",
+        "questions": 14,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000011",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000015",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000009",
+        "questions": 11,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000015",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000009",
+        "questions": 5,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000019",
+        "questions": 12,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 18,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000012",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 1
+      },
+      {
+        "targetId": "recipe-000022",
+        "questions": 18,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000025",
+        "questions": 6,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000023",
+        "questions": 13,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000011",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000014",
+        "questions": 12,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 16,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000003",
+        "questions": 12,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000018",
+        "questions": 16,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000008",
+        "questions": 14,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000020",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000023",
+        "questions": 2,
+        "reachedTop5": true,
+        "finalRank": 5
+      },
+      {
+        "targetId": "recipe-000003",
+        "questions": 19,
+        "reachedTop5": true,
+        "finalRank": 4
+      },
+      {
+        "targetId": "recipe-000012",
+        "questions": 0,
+        "reachedTop5": true,
+        "finalRank": 1
+      }
+    ]
+  },
+  "dataset": {
+    "recipes": "/Users/darshan/Documents/GitHub/StrideLab/Pantrypath/data/recipes.json",
+    "ingredients": "/Users/darshan/Documents/GitHub/StrideLab/Pantrypath/data/ingredients.json",
+    "recipesSha256": "cb1be7fab10ce64f1525613d94495c4ac890d8de659208b37059091e968b487d",
+    "ingredientsSha256": "6e829d97827177d599c3b5e784194b7ac055ba28b9c3fe02b5a6b85a660193f9"
+  }
+}
