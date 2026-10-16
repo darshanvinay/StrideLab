@@ -76,7 +76,14 @@ CATEGORY_TERMS = {
 }
 CATEGORY_OVERRIDES = {"salt": "seasoning", "black pepper": "herb-spice", "water": "other",
                       "sugar": "baking", "oil": "fat", "olive oil": "fat",
-                      "vegetable oil": "fat", "canola oil": "fat"}
+                      "vegetable oil": "fat", "canola oil": "fat",
+                      "chicken broth": "other", "beef broth": "other", "fish sauce": "other",
+                      "green beans": "vegetable", "bean sprouts": "vegetable",
+                      "chickpeas": "protein", "kidney beans": "protein", "black beans": "protein",
+                      "chicken breast": "protein", "ground beef": "protein",
+                      "salmon": "protein", "egg": "protein", "tofu": "protein",
+                      "rice": "starch", "pasta": "starch", "potato": "starch",
+                      "bread": "starch", "oats": "starch"}
 DEFAULT_CATEGORY = "other"
 TITLE_FIELDS = ("title", "name", "strMeal")
 INGREDIENT_FIELDS = ("ingredients", "ingredient_lines")
@@ -226,7 +233,7 @@ def load_synonyms(path: Path) -> dict[str, str]:
 
 
 def ingredient_id(name: str) -> str:
-    return name.replace(" ", "-")
+    return name.replace(" ", "_")
 
 
 def contains_term(text: str, term: str) -> bool:

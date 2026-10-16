@@ -2,23 +2,24 @@
 import { createReadStream, promises as fs } from 'node:fs';
 import { resolve } from 'node:path';
 import { Pool, type PoolClient } from 'pg';
+import { canonicalIngredient, normalizeIngredient } from '../lib/ingredients';
 
 type Recipe = { id: string; title: string; required: string[]; optional: string[]; minutes: number; spice: number; heaviness: number; effort: number; tags: string[] };
-type Ingredient = { id: string; category: string; isStaple: boolean };
+type SourceIngredient = { id: string; category: string; isStaple: boolean };
+type Ingredient = { id: string; name: string; category: string; subgroup?: string; aliases: string[]; isStaple: boolean; questionLabel?: string; icon?: string };
 type RecipeMeta = { cuisine?: string; category?: string; image?: string; description?: string; steps?: string[] };
 type Substitution = { from: string; to: string[]; note?: string };
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DEFAULT_BATCH_SIZE = 200;
 
-function label(id: string) { return id.replaceAll('-', ' '); }
 function isRecipe(value: unknown): value is Recipe {
   const item = value as Partial<Recipe>;
   return !!item && typeof item.id === 'string' && typeof item.title === 'string' &&
     Array.isArray(item.required) && Array.isArray(item.optional) && Array.isArray(item.tags);
 }
-function isIngredient(value: unknown): value is Ingredient {
-  const item = value as Partial<Ingredient>;
+function isIngredient(value: unknown): value is SourceIngredient {
+  const item = value as Partial<SourceIngredient>;
   return !!item && typeof item.id === 'string' && typeof item.category === 'string' && typeof item.isStaple === 'boolean';
 }
 
@@ -84,9 +85,14 @@ function placeholders(rows: readonly unknown[][], width: number) {
 }
 
 async function upsertIngredients(client: PoolClient, rows: Ingredient[]) {
-  const query = placeholders(rows.map(item => [item.id, label(item.id), item.category, item.isStaple]), 4);
-  await client.query(`insert into ingredients (id, name, category, is_staple) values ${query.sql}
-    on conflict (id) do update set name = excluded.name, category = excluded.category, is_staple = excluded.is_staple`, query.values);
+  const query = placeholders(rows.map(item => [item.id, item.name, item.category, item.isStaple, item.aliases,
+    item.subgroup ?? null, item.questionLabel ?? null, item.icon ?? null]), 8);
+  await client.query(`insert into ingredients
+    (id, name, category, is_staple, aliases, subgroup, question_label, icon)
+    values ${query.sql}
+    on conflict (id) do update set name = excluded.name, category = excluded.category,
+      is_staple = excluded.is_staple, aliases = excluded.aliases, subgroup = excluded.subgroup,
+      question_label = excluded.question_label, icon = excluded.icon`, query.values);
 }
 
 async function upsertRecipes(client: PoolClient, rows: Recipe[]) {
@@ -96,9 +102,11 @@ async function upsertRecipes(client: PoolClient, rows: Recipe[]) {
       heaviness = excluded.heaviness, effort = excluded.effort, tags = excluded.tags, updated_at = now()`, query.values);
   await client.query('delete from recipe_ingredients where recipe_id = any($1::text[])', [rows.map(row => row.id)]);
   const links = rows.flatMap(recipe => [
-    ...new Set(recipe.required).values(),
+    ...new Set(recipe.required.map(normalizeIngredient)).values(),
   ].map(ingredient => [recipe.id, ingredient, true, null] as unknown[]).concat(
-    [...new Set(recipe.optional)].filter(ingredient => !recipe.required.includes(ingredient)).map(ingredient => [recipe.id, ingredient, false, null] as unknown[]),
+    [...new Set(recipe.optional.map(normalizeIngredient))]
+      .filter(ingredient => !recipe.required.map(normalizeIngredient).includes(ingredient))
+      .map(ingredient => [recipe.id, ingredient, false, null] as unknown[]),
   ));
   if (links.length) {
     const linkQuery = placeholders(links, 4);
@@ -149,11 +157,25 @@ async function main() {
   if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 500) throw new Error('--batch-size must be an integer from 1 to 500');
   const files = { recipes: resolve(ROOT, 'data/recipes.json'), ingredients: resolve(ROOT, 'data/ingredients.json'), metadata: resolve(ROOT, 'data/recipe-meta.json'), substitutions: resolve(ROOT, 'data/substitutions.json') };
   await Promise.all(Object.values(files).map(path => fs.access(path)));
-  const ingredients: Ingredient[] = [];
-  await streamJsonArray(files.ingredients, async value => { if (!isIngredient(value)) throw new Error('Invalid ingredient record'); ingredients.push(value); });
+  const ingredientGroups = new Map<string, Ingredient>();
+  await streamJsonArray(files.ingredients, async value => {
+    if (!isIngredient(value)) throw new Error('Invalid ingredient record');
+    const category = value.category === 'grain' ? 'starch' : value.category === 'legume' ? 'protein' : value.category;
+    const canonical = canonicalIngredient(value.id, { category, isStaple: value.isStaple });
+    const existing = ingredientGroups.get(canonical.id);
+    ingredientGroups.set(canonical.id, existing ? {
+      ...existing,
+      isStaple: existing.isStaple || canonical.isStaple,
+      aliases: [...new Set([...existing.aliases, ...canonical.aliases, value.id.replaceAll('-', ' ')])],
+    } : canonical);
+  });
+  const ingredients = [...ingredientGroups.values()].sort((a, b) => a.id.localeCompare(b.id));
   let recipeCount = 0, linkCount = 0, metadataCount = 0, malformed = 0;
   if (dryRun) {
-    await streamJsonArray(files.recipes, async value => { if (isRecipe(value)) { recipeCount++; linkCount += new Set([...value.required, ...value.optional]).size; } else malformed++; });
+    await streamJsonArray(files.recipes, async value => { if (isRecipe(value)) {
+      recipeCount++;
+      linkCount += new Set([...value.required, ...value.optional].map(normalizeIngredient)).size;
+    } else malformed++; });
     await streamJsonObject(files.metadata, async (_id, value) => {
       if (!value || typeof value !== 'object') throw new Error('Invalid recipe metadata record');
       metadataCount++;
@@ -168,11 +190,19 @@ async function main() {
   const client = await pool.connect();
   try {
     await client.query('begin');
+    // A catalog import is a complete snapshot. Clearing dependent tables inside
+    // the transaction prevents stale pre-canonical IDs from surviving a re-import.
+    await client.query('delete from substitution_replacements');
+    await client.query('delete from substitutions');
+    await client.query('delete from ingredient_stats');
+    await client.query('delete from recipe_ingredients');
+    await client.query('delete from ingredients');
+    await client.query('delete from recipes');
     await upsertIngredients(client, ingredients);
     let batch: Recipe[] = [];
     await streamJsonArray(files.recipes, async value => {
       if (!isRecipe(value)) { malformed++; console.error('Skipping malformed recipe record'); return; }
-      batch.push(value); recipeCount++; linkCount += new Set([...value.required, ...value.optional]).size;
+      batch.push(value); recipeCount++; linkCount += new Set([...value.required, ...value.optional].map(normalizeIngredient)).size;
       if (batch.length === batchSize) { await upsertRecipes(client, batch); console.log(`Imported ${recipeCount} recipes`); batch = []; }
     });
     if (batch.length) await upsertRecipes(client, batch);
@@ -183,7 +213,12 @@ async function main() {
     });
     if (metadataBatch.length) await updateMetadata(client, metadataBatch);
     const substitutions = JSON.parse(await fs.readFile(files.substitutions, 'utf8')) as Substitution[];
-    const skippedSubstitutions = await importSubstitutions(client, substitutions, new Set(ingredients.map(ingredient => ingredient.id)));
+    const canonicalSubstitutions = substitutions.map(item => ({
+      ...item,
+      from: normalizeIngredient(item.from),
+      to: item.to.map(normalizeIngredient),
+    }));
+    const skippedSubstitutions = await importSubstitutions(client, canonicalSubstitutions, new Set(ingredients.map(ingredient => ingredient.id)));
     await client.query(`insert into ingredient_stats (ingredient_id, required_recipe_count, refreshed_at)
       select ingredient_id, count(*), now() from recipe_ingredients where is_required group by ingredient_id
       on conflict (ingredient_id) do update set required_recipe_count = excluded.required_recipe_count, refreshed_at = excluded.refreshed_at`);

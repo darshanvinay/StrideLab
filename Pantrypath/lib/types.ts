@@ -1,4 +1,14 @@
-export type Ingredient = { id: string; category: string; isStaple: boolean };
+export type Ingredient = {
+  id: string;
+  name?: string;
+  category: string;
+  subgroup?: string;
+  aliases?: string[];
+  isStaple: boolean;
+  frequency?: number;
+  questionLabel?: string;
+  icon?: string;
+};
 export type Recipe = {
   id: string;
   title: string;

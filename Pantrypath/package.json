@@ -8,6 +8,7 @@
     "simulate": "node --import tsx scripts/simulate.ts",
     "build:catalog": "python3 scripts/build_food_recipes.py",
     "import:recipes": "node --import tsx scripts/import_recipes.ts",
+    "report:ingredients": "node --import tsx scripts/report_ingredient_aliases.ts",
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start"

@@ -45,7 +45,7 @@ Generic example:
 ```
 
 Edit `synonyms.json` to map names to canonical names; use `--synonyms PATH` for
-another map. Names become hyphenated IDs. Keep distinct ingredients separate
+another map. Names become stable snake-case IDs. Keep distinct ingredients separate
 when they are not interchangeable: ground coriander stays distinct from cilantro.
 Loader changes belong in `load_rows()` and field adaptation in `adapt_row()`.
 All scoring, vocabulary, optional-marker, unit, prep, staple, and category
@@ -102,6 +102,22 @@ npm run build
 cleaner, reserves space for every recognized cuisine, and writes a 10,000-recipe static catalog to `data/`. These committed
 or CI-generated JSON files are what Next.js bundles at deploy time; the live
 site never downloads the dataset or contacts Hugging Face.
+
+Before a PostgreSQL catalog import, apply all files in `supabase/migrations/`
+in filename order. The importer canonicalizes legacy kebab-case ingredient IDs,
+merges aliases, replaces the catalog snapshot in one transaction, and rebuilds
+`ingredient_stats`:
+
+```sh
+npm run report:ingredients
+npm run import:recipes -- --dry-run
+DATABASE_URL='postgresql://…' npm run import:recipes
+```
+
+`data/ingredient-alias-report.json` records merged source aliases, deterministic
+fallback IDs for ingredients outside the curated question catalog, and likely
+near-duplicates that still need review. Re-run the report after editing
+`scripts/synonyms.json` or `lib/ingredients.ts`.
 
 The builder requires usable images and instruction steps. It maps recognized
 keyword tags (such as Indian, Italian, Chinese, Thai, and Mexican) to cuisine

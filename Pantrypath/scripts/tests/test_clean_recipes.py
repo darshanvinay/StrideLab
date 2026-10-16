@@ -54,7 +54,7 @@ class CleanerTests(unittest.TestCase):
         row = {"title": "Scallion egg bowl", "ingredients":
                ["egg"] * 8 + ["green onions", "salt to taste", "egg for garnish", "parsley"]}
         recipes, _, _ = cleaner.clean_recipes([row], self.synonyms)
-        self.assertEqual(recipes[0]["required"], ["egg", "green-onion"])
+        self.assertEqual(recipes[0]["required"], ["egg", "green_onion"])
         self.assertEqual(recipes[0]["optional"], ["salt", "parsley"])
 
     def test_frequency_after_synonyms_and_required_filter(self):
@@ -63,7 +63,7 @@ class CleanerTests(unittest.TestCase):
                 {"title": "C", "ingredients": ["egg", "truffle"]}]
         recipes, ingredients, report = cleaner.clean_recipes(rows, self.synonyms, 2)
         self.assertEqual([r["title"] for r in recipes], ["A", "B"])
-        self.assertEqual({i["id"] for i in ingredients}, {"egg", "green-onion"})
+        self.assertEqual({i["id"] for i in ingredients}, {"egg", "green_onion"})
         self.assertEqual(recipes[1]["optional"], [])
         self.assertEqual(report["recipes_dropped_by_vocabulary"], 1)
 
