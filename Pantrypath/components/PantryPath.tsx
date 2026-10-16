@@ -119,7 +119,7 @@ export default function PantryPath() {
     const entries = ENGINE.oneAway(cuisineRecipes, pantry).filter(entry => entry.substitutions.length > 0);
     const byId = new Map(entries.map(entry => [entry.recipe.id, entry]));
     return ranked(entries.map(entry => entry.recipe), pantry).map(recipe => byId.get(recipe.id)!);
-  }, [pantry]);
+  }, [cuisineRecipes, pantry]);
   const readyCount = viable.filter(recipe => missingIngredients(recipe, pantry).length === 0).length;
   const currentGroup = GROUPS[category];
   const GroupIcon = currentGroup.icon;

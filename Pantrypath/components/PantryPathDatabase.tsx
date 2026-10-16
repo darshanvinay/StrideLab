@@ -1,207 +1,149 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Clock, CookingPot,
-  Leaf, LoaderCircle, Plus, RotateCcw, SkipForward, Sparkles, Sprout, Undo2, X,
-} from 'lucide-react';
-import type { DiscoveryCard, DiscoveryInput } from '../lib/discovery';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, CookingPot, Leaf, LoaderCircle, Plus, RotateCcw, Search, SkipForward, Sparkles, Sprout, Undo2, X } from 'lucide-react';
+import type { DiscoveryCard, DiscoveryInput, DiscoveryResponse } from '../lib/discovery';
+import { isMainIngredient } from '../lib/ingredients';
+import type { Ingredient } from '../lib/types';
 import { useDiscovery } from '../lib/use-discovery';
 import ThemeToggle from './ThemeToggle';
 
 const MOODS = [
-  { label: 'Light', dimension: 'heaviness', value: 0 },
-  { label: 'Hearty', dimension: 'heaviness', value: 3 },
-  { label: 'Spicy', dimension: 'spice', value: 3 },
-  { label: 'Quick', dimension: 'time', value: 30 },
+  { label: 'Light', dimension: 'heaviness', value: 0 }, { label: 'Hearty', dimension: 'heaviness', value: 3 },
+  { label: 'Spicy', dimension: 'spice', value: 3 }, { label: 'Quick', dimension: 'time', value: 30 },
   { label: 'Low-effort', dimension: 'effort', value: 0 },
 ] as const;
-
 const PANTRY_STAGES = [
-  { key: 'protein', name: 'Proteins', title: 'Which proteins do you have?', categories: ['protein', 'legume'] },
-  { key: 'grain', name: 'Grains & starches', title: 'Which grains or starches do you have?', categories: ['grain'] },
-  { key: 'vegetable', name: 'Vegetables', title: 'Which vegetables do you have?', categories: ['vegetable'] },
+  { key: 'protein', name: 'Proteins', title: 'Which proteins do you have?', category: 'protein' },
+  { key: 'starch', name: 'Grains & starches', title: 'Which grains or starches do you have?', category: 'starch' },
+  { key: 'vegetable', name: 'Vegetables', title: 'Which vegetables do you have?', category: 'vegetable' },
 ] as const;
-
-type Stage = 'cuisine' | 'protein' | 'grain' | 'vegetable' | 'adaptive' | 'results';
+type Stage = 'cuisine' | 'protein' | 'starch' | 'vegetable' | 'adaptive' | 'results';
 type Answer = 'yes' | 'no' | 'skip';
-type AnswerHistory = { id: string; hadHave: boolean; hadHaveNot: boolean };
+type AnswerHistory = { id: string; answer: Answer; hadHave: boolean; hadHaveNot: boolean };
 type DetailIngredient = { id: string; name: string; isRequired: boolean; quantity?: string };
 type RecipeDetail = DiscoveryCard & { description?: string; instructions?: string[]; ingredients: DetailIngredient[] };
+type FlowState = { have: string[]; haveNot: string[]; asked: string[]; history: AnswerHistory[]; cuisine: string | null; mood: DiscoveryInput['mood']; stage: Stage; maxStage: number; page: number };
+type Action = { type: 'restore'; state: FlowState } | { type: 'stage'; stage: Stage } | { type: 'cuisine'; cuisine: string | null } | { type: 'toggleIngredient' | 'removeIngredient'; id: string } | { type: 'mood'; dimension: keyof DiscoveryInput['mood']; value: number } | { type: 'answer'; id: string; answer: Answer } | { type: 'undo' | 'relax' | 'restart' } | { type: 'page'; page: number };
 
-const STAGE_ORDER: Stage[] = ['cuisine', 'protein', 'grain', 'vegetable', 'adaptive', 'results'];
-const label = (id: string) => id.replaceAll('-', ' ').replace(/^./, character => character.toUpperCase());
+const STAGE_ORDER: Stage[] = ['cuisine', 'protein', 'starch', 'vegetable', 'adaptive', 'results'];
+const STORAGE_KEY = 'pantrypath-discovery-v2';
+const initialState: FlowState = { have: [], haveNot: [], asked: [], history: [], cuisine: null, mood: {}, stage: 'cuisine', maxStage: 0, page: 0 };
 const addUnique = (items: string[], value: string) => items.includes(value) ? items : [...items, value];
 const without = (items: string[], value: string) => items.filter(item => item !== value);
+const fallbackLabel = (id: string) => id.replaceAll('_', ' ').replaceAll('-', ' ').replace(/^./, value => value.toUpperCase());
+
+function discoveryReducer(state: FlowState, action: Action): FlowState {
+  if (action.type === 'restore') return action.state;
+  if (action.type === 'restart') return initialState;
+  if (action.type === 'stage') { const index = STAGE_ORDER.indexOf(action.stage); return { ...state, stage: action.stage, maxStage: Math.max(state.maxStage, index), page: 0 }; }
+  if (action.type === 'cuisine') return { ...state, cuisine: action.cuisine, page: 0 };
+  if (action.type === 'toggleIngredient') return { ...state, have: state.have.includes(action.id) ? without(state.have, action.id) : [...state.have, action.id], haveNot: without(state.haveNot, action.id), page: 0 };
+  if (action.type === 'removeIngredient') return { ...state, have: without(state.have, action.id), page: 0 };
+  if (action.type === 'mood') return { ...state, page: 0, mood: { ...state.mood, [action.dimension]: state.mood[action.dimension] === action.value ? undefined : action.value } };
+  if (action.type === 'answer') {
+    if (state.asked.includes(action.id)) return state;
+    return { ...state, page: 0, history: [...state.history, { id: action.id, answer: action.answer, hadHave: state.have.includes(action.id), hadHaveNot: state.haveNot.includes(action.id) }], asked: [...state.asked, action.id], have: action.answer === 'yes' ? addUnique(state.have, action.id) : action.answer === 'no' ? without(state.have, action.id) : state.have, haveNot: action.answer === 'no' ? addUnique(state.haveNot, action.id) : action.answer === 'yes' ? without(state.haveNot, action.id) : state.haveNot };
+  }
+  if (action.type === 'undo') {
+    const previous = state.history.at(-1); if (!previous) return state;
+    return { ...state, stage: 'adaptive', page: 0, history: state.history.slice(0, -1), asked: without(state.asked, previous.id), have: previous.hadHave ? addUnique(state.have, previous.id) : without(state.have, previous.id), haveNot: previous.hadHaveNot ? addUnique(state.haveNot, previous.id) : without(state.haveNot, previous.id) };
+  }
+  if (action.type === 'relax') { const rejected = new Set(state.haveNot); return { ...state, haveNot: [], asked: state.asked.filter(id => !rejected.has(id)), history: state.history.filter(item => item.answer !== 'no'), page: 0, stage: 'adaptive' }; }
+  if (action.type === 'page') return { ...state, page: Math.max(0, action.page) };
+  return state;
+}
 
 function Photo({ src, alt, className }: { src?: string; alt: string; className: string }) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
-  return src && !failed
-    ? <img className={className} src={src} alt={alt} onError={() => setFailed(true)} />
-    : <div className={`${className} recipe-image-fallback`} role="img" aria-label={`${alt} image unavailable`}><CookingPot size={24} /></div>;
+  return src && !failed ? <img className={className} src={src} alt={alt} onError={() => setFailed(true)} loading="lazy" /> : <div className={`${className} recipe-image-fallback`} role="img" aria-label={`${alt || 'Recipe'} image unavailable`}><CookingPot size={24} /></div>;
 }
-
-function ErrorNotice({ stale, onRetry }: { stale: boolean; onRetry: () => void }) {
-  return <div className="error-notice" role="alert">
-    <div><strong>We couldn’t refresh your recipes.</strong><p>{stale ? 'Your last results are still shown and may be out of date.' : 'Check your connection and try again.'}</p></div>
-    <button className="secondary-button" type="button" onClick={onRetry}>Try again</button>
-  </div>;
-}
+function ErrorNotice({ stale, onRetry }: { stale: boolean; onRetry: () => void }) { return <div className="error-notice" role="alert"><div><strong>We couldn’t refresh your recipes.</strong><p>{stale ? 'Your last results are still shown and may be out of date.' : 'Check your connection and try again.'}</p></div><button className="secondary-button" type="button" onClick={onRetry}>Try again</button></div>; }
 
 export default function PantryPathDatabase() {
-  const [have, setHave] = useState<string[]>([]);
-  const [haveNot, setHaveNot] = useState<string[]>([]);
-  const [asked, setAsked] = useState<string[]>([]);
-  const [history, setHistory] = useState<AnswerHistory[]>([]);
-  const [cuisine, setCuisine] = useState<string | null>(null);
-  const [mood, setMood] = useState<DiscoveryInput['mood']>({});
-  const [stage, setStage] = useState<Stage>('cuisine');
-  const [page, setPage] = useState(0);
+  const [flow, dispatch] = useReducer(discoveryReducer, initialState);
+  const [restored, setRestored] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const pendingRef = useRef<string | null>(null);
-  const [detail, setDetail] = useState<RecipeDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detail, setDetail] = useState<RecipeDetail | null>(null), [detailLoading, setDetailLoading] = useState(false), [detailError, setDetailError] = useState<string | null>(null);
+  const [pantryOpen, setPantryOpen] = useState(false), [mobileMatchesOpen, setMobileMatchesOpen] = useState(false);
 
-  const input = useMemo<DiscoveryInput>(() => ({
-    have, haveNot, asked, cuisine, mood, page, pageSize: 20,
-  }), [have, haveNot, asked, cuisine, mood, page]);
+  // Storage is browser-only, so restoration intentionally happens after hydration.
+  // oxlint-disable-next-line react/set-state-in-effect
+  useEffect(() => { try { const saved = sessionStorage.getItem(STORAGE_KEY); if (saved) dispatch({ type: 'restore', state: { ...initialState, ...JSON.parse(saved) } }); } catch { /* A malformed session starts clean. */ } setRestored(true); }, []);
+  useEffect(() => { if (restored) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(flow)); }, [flow, restored]);
+  const input = useMemo<DiscoveryInput>(() => ({ have: flow.have, haveNot: flow.haveNot, asked: flow.asked, cuisine: flow.cuisine, mood: flow.mood, page: flow.page, pageSize: 20 }), [flow]);
   const { data, loading, error, retry, requestKey, settledKey } = useDiscovery(input);
-  const stageIndex = STAGE_ORDER.indexOf(stage);
-  const pantryStage = PANTRY_STAGES.find(item => item.key === stage);
-  const requestBusy = pendingQuestion !== null || loading;
-  const answering = requestBusy || Boolean(error);
+  const stageIndex = STAGE_ORDER.indexOf(flow.stage), pantryStage = PANTRY_STAGES.find(item => item.key === flow.stage), requestBusy = pendingQuestion !== null || loading, answering = requestBusy || Boolean(error);
+  const ingredientMap = useMemo(() => new Map(data?.ingredients.map(item => [item.id, item]) ?? []), [data?.ingredients]);
+  const nameFor = useCallback((id: string) => ingredientMap.get(id)?.name ?? fallbackLabel(id), [ingredientMap]);
 
+  // The settled request unlocks the next question after its answer reaches the API.
+  // oxlint-disable-next-line react/set-state-in-effect
+  useEffect(() => { if (pendingQuestion && settledKey === requestKey) { pendingRef.current = null; setPendingQuestion(null); } }, [pendingQuestion, requestKey, settledKey]);
+  const answer = useCallback((value: Answer) => { const id = data?.question; if (!id || pendingRef.current || loading || error || flow.asked.includes(id)) return; pendingRef.current = id; setPendingQuestion(id); dispatch({ type: 'answer', id, answer: value }); }, [data?.question, error, flow.asked, loading]);
   useEffect(() => {
-    if (pendingQuestion && settledKey === requestKey) {
-      pendingRef.current = null;
-      setPendingQuestion(null);
-    }
-  }, [pendingQuestion, requestKey, settledKey]);
+    if (flow.stage !== 'adaptive') return;
+    const onKeyDown = (event: KeyboardEvent) => { if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || (event.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable="true"]')) return; const key = event.key.toLowerCase(); if (['y', 'n', 's'].includes(key)) { event.preventDefault(); answer(key === 'y' ? 'yes' : key === 'n' ? 'no' : 'skip'); } if ((key === 'z' || key === 'backspace') && flow.history.length && !requestBusy) { event.preventDefault(); dispatch({ type: 'undo' }); } };
+    window.addEventListener('keydown', onKeyDown); return () => window.removeEventListener('keydown', onKeyDown);
+  }, [answer, flow.history.length, flow.stage, requestBusy]);
+  async function openRecipe(id: string) { setDetailError(null); setDetailLoading(true); try { const response = await fetch(`/api/recipes/${encodeURIComponent(id)}`); const body = await response.json().catch(() => null) as RecipeDetail | { error?: string } | null; if (!response.ok) throw new Error(body && 'error' in body ? body.error : 'Recipe details could not be loaded.'); setDetail(body as RecipeDetail); } catch (reason) { setDetailError(reason instanceof Error ? reason.message : 'Recipe details could not be loaded.'); } finally { setDetailLoading(false); } }
+  const nextStage = flow.stage === 'protein' ? 'starch' : flow.stage === 'starch' ? 'vegetable' : 'adaptive';
+  const goBack = () => dispatch({ type: 'stage', stage: STAGE_ORDER[Math.max(0, stageIndex - 1)] }), goResults = () => dispatch({ type: 'stage', stage: 'results' });
 
-  useEffect(() => {
-    if (stage !== 'adaptive') return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || (event.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable="true"]')) return;
-      const value = ({ y: 'yes', n: 'no', s: 'skip' } as const)[event.key.toLowerCase() as 'y' | 'n' | 's'];
-      if (value) { event.preventDefault(); answer(value); }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  });
-
-  function moveTo(next: Stage) {
-    setPage(0);
-    setStage(next);
-  }
-
-  function goBack() {
-    const previous = STAGE_ORDER[Math.max(0, stageIndex - 1)];
-    moveTo(previous);
-  }
-
-  function toggleIngredient(id: string) {
-    setHave(items => items.includes(id) ? without(items, id) : [...items, id]);
-    setHaveNot(items => without(items, id));
-  }
-
-  function toggleMood(dimension: keyof DiscoveryInput['mood'], value: number) {
-    setPage(0);
-    setMood(current => ({ ...current, [dimension]: current[dimension] === value ? undefined : value }));
-  }
-
-  const answer = useCallback((value: Answer) => {
-    const id = data?.question;
-    if (!id || pendingRef.current || loading || error || asked.includes(id)) return;
-    pendingRef.current = id;
-    setPendingQuestion(id);
-    setHistory(items => [...items, { id, hadHave: have.includes(id), hadHaveNot: haveNot.includes(id) }]);
-    setAsked(items => addUnique(items, id));
-    if (value === 'yes') {
-      setHave(items => addUnique(items, id));
-      setHaveNot(items => without(items, id));
-    } else if (value === 'no') {
-      setHaveNot(items => addUnique(items, id));
-      setHave(items => without(items, id));
-    }
-    setPage(0);
-  }, [asked, data?.question, error, have, haveNot, loading]);
-
-  function undo() {
-    const previous = history.at(-1);
-    if (!previous || pendingRef.current) return;
-    setHistory(items => items.slice(0, -1));
-    setAsked(items => without(items, previous.id));
-    setHave(items => previous.hadHave ? addUnique(items, previous.id) : without(items, previous.id));
-    setHaveNot(items => previous.hadHaveNot ? addUnique(items, previous.id) : without(items, previous.id));
-    moveTo('adaptive');
-  }
-
-  function restart() {
-    setHave([]); setHaveNot([]); setAsked([]); setHistory([]); setCuisine(null); setMood({}); setPage(0);
-    moveTo('cuisine');
-  }
-
-  async function openRecipe(id: string) {
-    setDetailError(null);
-    setDetailLoading(true);
-    try {
-      const response = await fetch(`/api/recipes/${encodeURIComponent(id)}`);
-      const body = await response.json().catch(() => null) as RecipeDetail | { error?: string } | null;
-      if (!response.ok) throw new Error(body && 'error' in body ? body.error : 'Recipe details could not be loaded.');
-      setDetail(body as RecipeDetail);
-    } catch (reason) {
-      setDetailError(reason instanceof Error ? reason.message : 'Recipe details could not be loaded.');
-    } finally {
-      setDetailLoading(false);
-    }
-  }
-
-  const options = pantryStage
-    ? data?.ingredients.filter(ingredient => !ingredient.isStaple && pantryStage.categories.some(category => category === ingredient.category)).slice(0, 24) ?? []
-    : [];
-
-  return <div className="app-shell">
-    <a className="skip-link" href="#main">Skip to pantry finder</a>
-    <header className="site-header">
-      <a className="brand" href="/" aria-label="PantryPath home"><span className="brand-mark"><Sprout size={23} /></span>Pantry<span>Path</span><span className="brand-dot">.</span></a>
-      <div className="header-right"><span className="header-note">A little less waste. A little more dinner.</span><ThemeToggle /></div>
-    </header>
-
-    <main id="main">
-      <section className="intro"><div><p className="eyebrow"><span className="status-dot" /> YOUR PANTRY. YOUR POSSIBILITIES.</p><h1>Dinner is closer<br />than <em>you think.</em></h1><p className="intro-copy">Start with what you have. We’ll help you find what to make.</p></div></section>
-      <nav className="discovery-progress" aria-label="Discovery progress"><ol>{STAGE_ORDER.map((item, index) => <li key={item} className={index === stageIndex ? 'current' : index < stageIndex ? 'complete' : ''} aria-current={index === stageIndex ? 'step' : undefined}><span>{index < stageIndex ? <Check size={12} /> : index + 1}</span>{item === 'grain' ? 'Starches' : item === 'adaptive' ? 'Questions' : label(item)}</li>)}</ol></nav>
-
+  return <div className="app-shell"><a className="skip-link" href="#main">Skip to pantry finder</a>
+    <header className="site-header"><a className="brand" href="/" aria-label="PantryPath home"><span className="brand-mark"><Sprout size={23} /></span>Pantry<span>Path</span><span className="brand-dot">.</span></a><div className="header-right"><span className="header-note">A little less waste. A little more dinner.</span><ThemeToggle /></div></header>
+    <main id="main"><section className={`intro ${flow.stage !== 'cuisine' ? 'compact' : ''}`}><div><p className="eyebrow"><span className="status-dot" /> YOUR PANTRY. YOUR POSSIBILITIES.</p><h1>Dinner is closer<br />than <em>you think.</em></h1><p className="intro-copy">Start with what you have. We’ll help you find what to make.</p></div></section>
+      <nav className="discovery-progress" aria-label="Discovery progress"><ol>{STAGE_ORDER.map((item, index) => <li key={item} className={index === stageIndex ? 'current' : index <= flow.maxStage ? 'complete' : ''} aria-current={index === stageIndex ? 'step' : undefined}>{index <= flow.maxStage && index !== stageIndex ? <button onClick={() => dispatch({ type: 'stage', stage: item })} aria-label={`Return to ${item}`}><Check size={12} /></button> : <span>{index + 1}</span>}<span className="step-label">{item === 'starch' ? 'Starches' : item === 'adaptive' ? 'Questions' : fallbackLabel(item)}</span></li>)}</ol></nav>
       {error && <ErrorNotice stale={Boolean(data)} onRetry={retry} />}
-      {!data && loading ? <section className="loading-state" aria-live="polite"><LoaderCircle className="spinner" /><h2>Setting the table…</h2><p>Loading cuisines and pantry choices.</p></section>
-      : !data ? <section className="loading-state"><CookingPot /><h2>We couldn’t set the table.</h2><button className="secondary-button" onClick={retry}>Try again</button></section>
-      : stage === 'results' ? <section className="results-experience" aria-labelledby="results-title">
-        <div className="results-toolbar"><div><p className="eyebrow">YOUR DINNER, DISCOVERED</p><h2 id="results-title">Recipes for your pantry</h2><p>{data.candidateCount} possible match{data.candidateCount === 1 ? '' : 'es'} · {history.length} question{history.length === 1 ? '' : 's'} answered</p></div><button className="secondary-button" onClick={() => moveTo('vegetable')}><ArrowLeft size={16} />Edit ingredients</button></div>
-        <MoodPicker mood={mood} onToggle={toggleMood} />
-        {loading && <p className="refresh-status" role="status"><LoaderCircle className="spinner" />Refreshing this page…</p>}
-        {data.results.length ? <div className="recipe-grid">{data.results.map(recipe => <RecipeCard key={recipe.id} recipe={recipe} onOpen={openRecipe} />)}</div>
-          : <div className="empty-state"><CookingPot size={32} /><h3>No recipes match these answers.</h3><p>Go back and revise an ingredient, or undo your last adaptive answer.</p>{history.length > 0 && <button className="secondary-button" onClick={undo}><Undo2 size={15} />Undo last answer</button>}</div>}
-        <div className="pagination"><button className="secondary-button" disabled={page === 0 || loading} onClick={() => setPage(value => Math.max(0, value - 1))}><ChevronLeft />Previous</button><span>Page {page + 1}</span><button className="secondary-button" disabled={loading || (page + 1) * 20 >= data.candidateCount} onClick={() => setPage(value => value + 1)}>Next<ChevronRight /></button></div>
-        <div className="finish-actions"><button className="text-button" disabled={!history.length || loading} onClick={undo}><Undo2 size={15} />Undo last answer</button><button className="text-button" onClick={restart}><RotateCcw size={15} />Start over</button></div>
-      </section> : <div className="guided-workspace"><section className="finder-column"><div className="flow-label"><span className="mini-number">01</span><span>{stage === 'cuisine' ? 'SET THE TABLE' : stage === 'adaptive' ? 'LET’S NARROW IT DOWN' : 'A QUICK PANTRY CHECK'}</span><span className="flow-line" /></div><div className="finder-card">
-        {stage === 'cuisine' ? <div className="cuisine-content"><span className="section-icon"><CookingPot size={27} /></span><p className="eyebrow">A LITTLE DIRECTION</p><h2>What are you craving today?</h2><p>Choose a cuisine from the recipe collection, or keep your options open.</p><div className="cuisine-chips" role="group" aria-label="Choose a cuisine"><button className={`ingredient-chip ${cuisine === null ? 'selected' : ''}`} aria-pressed={cuisine === null} onClick={() => setCuisine(null)}>Anything</button>{data.cuisines.map(item => <button key={item} className={`ingredient-chip ${cuisine === item ? 'selected' : ''}`} aria-pressed={cuisine === item} onClick={() => setCuisine(item)}>{item}</button>)}</div><button className="primary-button" onClick={() => moveTo('protein')}>Continue to proteins<ArrowRight size={18} /></button></div>
-        : pantryStage ? <><div className="category-heading"><span className="section-icon"><Leaf size={27} /></span><p className="eyebrow">PANTRY STEP {stageIndex} OF 3</p><h2>{pantryStage.title}</h2><p>Select all that apply. Unselected ingredients stay unknown.</p></div><div className="ingredient-chips" role="group" aria-label={`Select ${pantryStage.name.toLowerCase()}`}>{options.map(ingredient => <button key={ingredient.id} className={`ingredient-chip ${have.includes(ingredient.id) ? 'selected' : ''}`} aria-pressed={have.includes(ingredient.id)} onClick={() => toggleIngredient(ingredient.id)}>{have.includes(ingredient.id) ? <Check size={15} /> : <Plus size={15} />}{label(ingredient.id)}</button>)}</div>{options.length === 0 && <p className="selection-hint">No common options are available in this category.</p>}<div className="category-actions"><button className="back-button" aria-label="Previous step" onClick={goBack}><ArrowLeft /></button><button className="primary-button" onClick={() => moveTo(stage === 'protein' ? 'grain' : stage === 'grain' ? 'vegetable' : 'adaptive')}>{stage === 'vegetable' ? 'Continue to smart questions' : 'Continue'}<ArrowRight size={18} /></button></div><button className="text-button skip-category" onClick={() => moveTo(stage === 'protein' ? 'grain' : stage === 'grain' ? 'vegetable' : 'adaptive')}><SkipForward size={15} />None / skip</button></>
-        : data.continueAsking && data.question ? <div className="question-content"><div className="question-topline"><p className="eyebrow">ONE USEFUL QUESTION</p><span className="question-index">{String(history.length + 1).padStart(2, '0')}</span></div><div className="ingredient-visual" aria-hidden="true"><Sprout size={48} /><span className="orbit orbit-one" /><span className="orbit orbit-two" /></div><p className="question-prompt">Have a look in your pantry…</p><h2>Do you have <em>{label(data.question).toLowerCase()}?</em></h2><p className="question-subtitle">Your answer is saved before we ask the next question.</p><div className="answer-buttons"><button className="answer-button answer-yes" disabled={answering} onClick={() => answer('yes')} aria-keyshortcuts="Y"><Check /><span>Yes</span><kbd aria-hidden="true">Y</kbd></button><button className="answer-button answer-no" disabled={answering} onClick={() => answer('no')} aria-keyshortcuts="N"><X /><span>No</span><kbd aria-hidden="true">N</kbd></button><button className="answer-button answer-skip" disabled={answering} onClick={() => answer('skip')} aria-keyshortcuts="S"><SkipForward /><span>Skip</span><kbd aria-hidden="true">S</kbd></button></div>{answering && <p className="saving-answer" role="status"><LoaderCircle className="spinner" />Saving your answer…</p>}<div className="question-footer"><button className="text-button" disabled={!history.length || answering} onClick={undo}><Undo2 size={15} />Undo</button><span>{history.length} answered · {have.length} in your pantry</span></div></div>
-        : <div className="finished-content"><span className="finished-icon"><CookingPot size={40} /></span><p className="eyebrow">YOUR SHORTLIST IS READY</p><h2>{data.candidateCount <= 5 ? 'You’ve got a focused menu.' : 'These are your strongest matches.'}</h2><p>We have enough information to show useful recommendations without asking another unnecessary question.</p><div className="question-count"><span>{history.length}</span><div><strong>How many questions did it take?</strong><p>{history.length === 1 ? 'Just one useful question.' : `${history.length} questions to narrow the menu.`}</p></div></div><button className="primary-button" onClick={() => moveTo('results')}>View recipe results<ArrowRight /></button></div>}
-      </div>{stage !== 'cuisine' && <div className="finder-actions"><button className="text-button" onClick={goBack} disabled={requestBusy}><ArrowLeft size={15} />Back</button>{stage === 'adaptive' && <button className="show-results" onClick={() => moveTo('results')} disabled={requestBusy}>Show me what I’ve got<ArrowRight size={16} /></button>}</div>}</section><aside className="discovery-aside"><MoodPicker mood={mood} onToggle={toggleMood} /><div className="pantry-summary"><Sparkles /><h2>{data.candidateCount} possibilities</h2><p>Your list updates after each answer. Results stay out of the way until you’re ready to view them.</p></div></aside></div>}
-    </main>
-
-    {(detailLoading || detailError || detail) && <div className="recipe-dialog-backdrop" onMouseDown={() => { setDetail(null); setDetailError(null); }}><section className="recipe-dialog" role="dialog" aria-modal="true" aria-label={detail?.title ?? 'Recipe details'} onMouseDown={event => event.stopPropagation()}><button className="dialog-close" aria-label="Close recipe details" onClick={() => { setDetail(null); setDetailError(null); }}><X /></button>{detailLoading ? <div className="loading-state"><LoaderCircle className="spinner" /><h2>Loading recipe…</h2></div> : detailError ? <div className="loading-state"><CookingPot /><h2>Recipe details unavailable</h2><p>{detailError}</p></div> : detail && <><Photo className="dialog-image" src={detail.image} alt={detail.title} /><div className="dialog-content"><p className="eyebrow">{detail.cuisine ?? 'PantryPath'} · {detail.category ?? 'Recipe'}</p><h2>{detail.title}</h2><p className="dialog-summary"><Clock size={14} /> {detail.minutes} minutes</p>{detail.description && <p>{detail.description}</p>}<h3>What you’ll need</h3><ul className="detail-ingredients">{detail.ingredients?.map(ingredient => { const owned = have.includes(ingredient.id); return <li key={`${ingredient.id}-${ingredient.isRequired}`} className={owned ? 'owned' : ''}>{owned ? <Check size={14} /> : <Plus size={14} />}<span>{ingredient.quantity ? `${ingredient.quantity} ` : ''}{ingredient.name}{ingredient.isRequired ? '' : ' (optional)'}</span></li>; })}</ul>{detail.instructions?.length ? <><h3>Method</h3><ol className="method-list">{detail.instructions.map((instruction, index) => <li key={index}>{instruction}</li>)}</ol></> : <p className="empty-copy">Cooking instructions are not available for this recipe.</p>}</div></>}</section></div>}
-    <footer className="site-footer"><span>Good food. Less guesswork.</span><span>Made for the ingredients you already have.<Sprout size={15} /></span></footer>
-  </div>;
+      {!data && loading ? <section className="loading-state" aria-live="polite"><LoaderCircle className="spinner" /><h2>Setting the table…</h2><p>Loading cuisines and pantry choices.</p></section> : !data ? <section className="loading-state"><CookingPot /><h2>We couldn’t set the table.</h2><button className="secondary-button" onClick={retry}>Try again</button></section> : flow.stage === 'results' ? <ResultsView data={data} flow={flow} loading={loading} dispatch={dispatch} openRecipe={openRecipe} /> :
+      <div className="guided-workspace"><section className="finder-column"><div className="flow-label"><span className="mini-number">{String(stageIndex + 1).padStart(2, '0')}</span><span>{flow.stage === 'cuisine' ? 'SET THE TABLE' : flow.stage === 'adaptive' ? 'LET’S NARROW IT DOWN' : 'A QUICK PANTRY CHECK'}</span><span className="flow-line" /></div><div className="finder-card">
+        {flow.stage === 'cuisine' ? <CuisineStep cuisines={data.cuisines} selected={flow.cuisine} onSelect={cuisine => dispatch({ type: 'cuisine', cuisine })} onContinue={() => dispatch({ type: 'stage', stage: 'protein' })} /> : pantryStage ? <PantryStep key={pantryStage.key} stage={pantryStage} ingredients={data.ingredients} selected={flow.have} onToggle={id => dispatch({ type: 'toggleIngredient', id })} onBack={goBack} onContinue={() => dispatch({ type: 'stage', stage: nextStage })} /> : data.continueAsking && data.question ? <QuestionStep data={data} questionName={nameFor(data.question)} historyCount={flow.history.length} answering={answering} haveCount={flow.have.length} onAnswer={answer} onUndo={() => dispatch({ type: 'undo' })} /> : <div className="finished-content"><span className="finished-icon"><CookingPot size={40} /></span><p className="eyebrow">YOUR SHORTLIST IS READY</p><h2>{data.candidateCount <= 10 ? 'You’ve got a focused menu.' : 'These are your strongest matches.'}</h2><p>We have enough information to show useful recommendations without another unnecessary question.</p><div className="question-count"><span>{flow.history.length}</span><div><strong>How many questions did it take?</strong><p>{flow.history.length === 1 ? 'Just one useful question.' : `${flow.history.length} questions to narrow the menu.`}</p></div></div><button className="primary-button" onClick={goResults}>View recipe results<ArrowRight /></button></div>}
+      </div>{flow.stage !== 'cuisine' && <div className="finder-actions"><button className="text-button" onClick={goBack} disabled={requestBusy}><ArrowLeft size={15} />Back</button>{flow.stage === 'adaptive' && <button className="show-results" onClick={goResults} disabled={requestBusy}>Show me what I’ve got<ArrowRight size={16} /></button>}</div>}</section><aside className="discovery-aside"><MoodPicker mood={flow.mood} onToggle={(dimension, value) => dispatch({ type: 'mood', dimension, value })} /><LiveMatches data={data} previousCountKey={requestKey} loading={loading} onOpen={openRecipe} onViewAll={goResults} onRelax={() => dispatch({ type: 'relax' })} /></aside></div>}</main>
+    {flow.stage !== 'results' && data && <button className="mobile-match-bar" onClick={() => setMobileMatchesOpen(true)}><Sparkles size={16} /><strong>{data.candidateCount.toLocaleString()} matches</strong><span>See preview</span><ChevronRight size={16} /></button>}
+    {mobileMatchesOpen && data && <div className="mobile-sheet-backdrop" onMouseDown={() => setMobileMatchesOpen(false)}><aside className="mobile-match-sheet" onMouseDown={event => event.stopPropagation()} aria-label="Live recipe matches"><button className="dialog-close" aria-label="Close recipe preview" onClick={() => setMobileMatchesOpen(false)}><X /></button><LiveMatches data={data} previousCountKey={requestKey} loading={loading} onOpen={openRecipe} onViewAll={() => { setMobileMatchesOpen(false); goResults(); }} onRelax={() => dispatch({ type: 'relax' })} /></aside></div>}
+    <button className="pantry-drawer-trigger" onClick={() => setPantryOpen(true)}><CookingPot size={16} />My pantry <span>{flow.have.length}</span></button>
+    {pantryOpen && <div className="drawer-backdrop" onMouseDown={() => setPantryOpen(false)}><aside className="pantry-drawer" onMouseDown={event => event.stopPropagation()} aria-label="Your pantry"><button className="dialog-close" aria-label="Close pantry" onClick={() => setPantryOpen(false)}><p>×</p></button><p className="eyebrow">YOUR PANTRY</p><h2>Ingredients you have</h2>{flow.have.length ? <ul>{flow.have.map(id => <li key={id}><span>{nameFor(id)}</span><button aria-label={`Remove ${nameFor(id)}`} onClick={() => dispatch({ type: 'removeIngredient', id })}><X size={14} /></button></li>)}</ul> : <p className="empty-copy">Your confirmed ingredients will appear here.</p>}</aside></div>}
+    {(detailLoading || detailError || detail) && <RecipeDialog detail={detail} loading={detailLoading} error={detailError} have={flow.have} onClose={() => { setDetail(null); setDetailError(null); }} />}
+    <footer className="site-footer"><span>Good food. Less guesswork.</span><span>Made for the ingredients you already have.<Sprout size={15} /></span></footer></div>;
 }
 
-function MoodPicker({ mood, onToggle }: { mood: DiscoveryInput['mood']; onToggle: (dimension: keyof DiscoveryInput['mood'], value: number) => void }) {
-  return <section className="mood-section" aria-labelledby="mood-title"><div className="mood-header"><h2 id="mood-title">What’s the mood?</h2><span>Optional, always changeable</span></div><div className="mood-chips" role="group" aria-label="Meal mood">{MOODS.map(item => <button key={item.label} className={`mood-chip ${mood[item.dimension] === item.value ? 'selected' : ''}`} aria-pressed={mood[item.dimension] === item.value} onClick={() => onToggle(item.dimension, item.value)}>{item.label}</button>)}</div></section>;
+function CuisineStep({ cuisines, selected, onSelect, onContinue }: { cuisines: string[]; selected: string | null; onSelect: (value: string | null) => void; onContinue: () => void }) { return <div className="cuisine-content"><span className="section-icon"><CookingPot size={27} /></span><p className="eyebrow">A LITTLE DIRECTION</p><h2>What are you craving today?</h2><p>Choose a cuisine from the recipe collection, or keep your options open.</p><div className="cuisine-chips cuisine-grid" role="group" aria-label="Choose a cuisine"><button className={`ingredient-chip ${selected === null ? 'selected' : ''}`} aria-pressed={selected === null} onClick={() => onSelect(null)}>Anything</button>{cuisines.map(item => <button key={item} className={`ingredient-chip ${selected === item ? 'selected' : ''}`} aria-pressed={selected === item} onClick={() => onSelect(item)}>{item}</button>)}</div><button className="primary-button" onClick={onContinue}>Continue to proteins<ArrowRight size={18} /></button></div>; }
+
+function PantryStep({ stage, ingredients, selected, onToggle, onBack, onContinue }: { stage: typeof PANTRY_STAGES[number]; ingredients: Ingredient[]; selected: string[]; onToggle: (id: string) => void; onBack: () => void; onContinue: () => void }) {
+  const [expanded, setExpanded] = useState(false), [search, setSearch] = useState('');
+  const available = ingredients.filter(item => !item.isStaple && (item.category === stage.category || (stage.category === 'starch' && item.category === 'grain')) && (item.category === 'grain' || isMainIngredient(item)));
+  const common = [...available].sort((a, b) => (b.frequency ?? 0) - (a.frequency ?? 0) || (a.name ?? a.id).localeCompare(b.name ?? b.id)).slice(0, 10);
+  const visible = (expanded || search ? available : common).filter(item => `${item.name ?? item.id} ${(item.aliases ?? []).join(' ')}`.toLowerCase().includes(search.toLowerCase()));
+  const groups = !expanded && !search ? new Map<string, Ingredient[]>([['Most common', visible]]) : visible.reduce((result, item) => {
+    const group = item.subgroup ?? stage.name;
+    result.set(group, [...(result.get(group) ?? []), item]);
+    return result;
+  }, new Map<string, Ingredient[]>());
+  return <><div className="category-heading"><span className="section-icon"><Leaf size={27} /></span><p className="eyebrow">PANTRY STEP {PANTRY_STAGES.findIndex(item => item.key === stage.key) + 1} OF 3</p><h2>{stage.title}</h2><p>Select all that apply. Unselected ingredients stay unknown.</p></div>{expanded && <label className="ingredient-search"><Search size={16} /><span className="sr-only">Search {stage.name.toLowerCase()}</span><input autoFocus value={search} onChange={event => setSearch(event.target.value)} placeholder={`Search ${stage.name.toLowerCase()}…`} /></label>}<div className="ingredient-groups">{[...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([group, items]) => <section key={group}><h3>{group}</h3><div className="ingredient-chips" role="group" aria-label={`Select ${group.toLowerCase()}`}>{[...items].sort((a, b) => (a.name ?? a.id).localeCompare(b.name ?? b.id)).map(item => <button key={item.id} className={`ingredient-chip ${selected.includes(item.id) ? 'selected' : ''}`} aria-pressed={selected.includes(item.id)} onClick={() => onToggle(item.id)}>{selected.includes(item.id) ? <Check size={15} /> : <Plus size={15} />}{item.name ?? fallbackLabel(item.id)}</button>)}</div></section>)}</div>{!available.length && <p className="selection-hint">No common options are available in this category.</p>}{available.length > common.length && <button className="show-more-button" onClick={() => { setExpanded(value => !value); setSearch(''); }}>{expanded ? 'Show common only' : `Show all ${available.length}`}<ChevronDown className={expanded ? 'rotated' : ''} size={16} /></button>}<div className="category-actions"><button className="back-button" aria-label="Previous step" onClick={onBack}><ArrowLeft /></button><button className="primary-button" onClick={onContinue}>{stage.key === 'vegetable' ? 'Continue to smart questions' : 'Continue'}<ArrowRight size={18} /></button></div><button className="text-button skip-category" onClick={onContinue}><SkipForward size={15} />None / skip</button></>;
 }
 
-function RecipeCard({ recipe, onOpen }: { recipe: DiscoveryCard; onOpen: (id: string) => void }) {
-  const ready = recipe.missing.length === 0;
-  return <article className="recipe-grid-card"><Photo className="recipe-grid-image" src={recipe.image} alt={recipe.title} /><div className="recipe-grid-content"><div className="recipe-card-badges"><span>{recipe.cuisine ?? 'Recipe'}</span><span className={ready ? 'ready-text' : ''}>{ready ? 'Ready to make' : `${recipe.missing.length} missing`}</span></div><h3>{recipe.title}</h3><p><Clock size={14} />{recipe.minutes} min</p>{!ready && <p className="missing-copy">Missing: {recipe.missing.slice(0, 3).map(label).join(', ')}{recipe.missing.length > 3 ? ` +${recipe.missing.length - 3}` : ''}</p>}<button className="secondary-button" onClick={() => onOpen(recipe.id)}>View recipe<ArrowRight size={15} /></button></div></article>;
+function QuestionStep({ data, questionName, historyCount, answering, haveCount, onAnswer, onUndo }: { data: DiscoveryResponse; questionName: string; historyCount: number; answering: boolean; haveCount: number; onAnswer: (answer: Answer) => void; onUndo: () => void }) {
+  const estimated = Math.max(1, Math.ceil(Math.log2(Math.max(data.candidateCount, 11) / 10)) + historyCount), ingredient = data.ingredients.find(item => item.id === data.question);
+  return <div className="question-content"><div className="question-topline"><p className="eyebrow">ONE USEFUL QUESTION</p><span className="question-index">Question {historyCount + 1} · about {estimated} total</span></div><div className="ingredient-visual" aria-hidden="true"><span>{ingredient?.icon ?? '🌿'}</span><span className="orbit orbit-one" /><span className="orbit orbit-two" /></div><p className="question-prompt">This appears in {(data.questionRequiredCount ?? 0).toLocaleString()} of your {data.candidateCount.toLocaleString()} remaining recipes.</p><h2>Do you have <em>{ingredient?.questionLabel ?? questionName.toLowerCase()}</em>?</h2><p className="question-subtitle">A “No” answer can remove recipes that require it; “Skip” keeps them in consideration.</p><div className="answer-buttons"><button className="answer-button answer-yes" disabled={answering} onClick={() => onAnswer('yes')} aria-keyshortcuts="Y"><Check /><span>Yes</span><kbd aria-hidden="true">Y</kbd></button><button className="answer-button answer-no" disabled={answering} onClick={() => onAnswer('no')} aria-keyshortcuts="N"><X /><span>No</span><kbd aria-hidden="true">N</kbd></button><button className="answer-button answer-skip" disabled={answering} onClick={() => onAnswer('skip')} aria-keyshortcuts="S"><SkipForward /><span>Skip</span><kbd aria-hidden="true">S</kbd></button></div>{answering && <p className="saving-answer" role="status"><LoaderCircle className="spinner" />Saving your answer…</p>}<div className="question-footer"><button className="text-button" disabled={!historyCount || answering} onClick={onUndo} aria-keyshortcuts="Z Backspace"><Undo2 size={15} />Undo <kbd>Z</kbd></button><span>{historyCount} answered · {haveCount} in your pantry</span></div></div>;
+}
+
+function MoodPicker({ mood, onToggle }: { mood: DiscoveryInput['mood']; onToggle: (dimension: keyof DiscoveryInput['mood'], value: number) => void }) { return <section className="mood-section" aria-labelledby="mood-title"><div className="mood-header"><h2 id="mood-title">What’s the mood?</h2><span>Optional, always changeable</span></div><div className="mood-chips" role="group" aria-label="Meal mood">{MOODS.map(item => <button key={item.label} className={`mood-chip ${mood[item.dimension] === item.value ? 'selected' : ''}`} aria-pressed={mood[item.dimension] === item.value} onClick={() => onToggle(item.dimension, item.value)}>{item.label}</button>)}</div></section>; }
+
+function LiveMatches({ data, previousCountKey, loading, onOpen, onViewAll, onRelax }: { data: DiscoveryResponse; previousCountKey: string; loading: boolean; onOpen: (id: string) => void; onViewAll: () => void; onRelax: () => void }) {
+  const [collapsed, setCollapsed] = useState(false); const previous = useRef(data.candidateCount);
+  // Reading the last committed count is deliberate: it supplies the visible delta.
+  // oxlint-disable-next-line react/refs
+  const delta = data.candidateCount - previous.current;
+  useEffect(() => { previous.current = data.candidateCount; }, [data.candidateCount, previousCountKey]);
+  return <section className="live-matches" aria-live="polite"><button className="live-matches-heading" onClick={() => setCollapsed(value => !value)} aria-expanded={!collapsed}><span><span className="status-dot" />LIVE MATCHES</span><ChevronDown className={collapsed ? 'rotated' : ''} size={16} /></button><div className="match-count-row"><strong key={data.candidateCount} className="match-count">{data.candidateCount.toLocaleString()}</strong><span>{delta ? `${delta > 0 ? '+' : ''}${delta.toLocaleString()} since your last answer` : loading ? 'Updating…' : 'recipes still fit'}</span></div>{!collapsed && <>{data.results.slice(0, 3).map(recipe => <article className="match-preview" key={recipe.id}><Photo src={recipe.image} alt="" className="match-preview-image" /><div><h3>{recipe.title}</h3><p>{Math.round((recipe.completeness ?? 0) * 100)}% complete · {recipe.missing.length} missing</p><button onClick={() => onOpen(recipe.id)}>View recipe</button></div></article>)}{data.candidateCount === 0 ? <div className="zero-matches"><p>No exact candidates remain.</p><button className="secondary-button" onClick={onRelax}>Reconsider my “No” answers</button></div> : <button className="view-all-matches" onClick={onViewAll}>View all matches<ArrowRight size={15} /></button>}</>}</section>;
+}
+
+function ResultsView({ data, flow, loading, dispatch, openRecipe }: { data: DiscoveryResponse; flow: FlowState; loading: boolean; dispatch: React.Dispatch<Action>; openRecipe: (id: string) => void }) { return <section className="results-experience" aria-labelledby="results-title"><div className="results-toolbar"><div><p className="eyebrow">YOUR DINNER, DISCOVERED</p><h2 id="results-title">Recipes for your pantry</h2><p>{data.candidateCount.toLocaleString()} possible match{data.candidateCount === 1 ? '' : 'es'} · {flow.history.length} question{flow.history.length === 1 ? '' : 's'} answered</p></div><button className="secondary-button" onClick={() => dispatch({ type: 'stage', stage: 'vegetable' })}><ArrowLeft size={16} />Edit ingredients</button></div><MoodPicker mood={flow.mood} onToggle={(dimension, value) => dispatch({ type: 'mood', dimension, value })} />{loading && <p className="refresh-status" role="status"><LoaderCircle className="spinner" />Refreshing this page…</p>}{data.results.length ? <div className="recipe-grid">{data.results.map(recipe => <RecipeCard key={recipe.id} recipe={recipe} onOpen={openRecipe} />)}</div> : <div className="empty-state"><CookingPot size={32} /><h3>No recipes match these answers.</h3><p>Reconsider unavailable ingredients or edit your pantry.</p>{flow.haveNot.length > 0 && <button className="secondary-button" onClick={() => dispatch({ type: 'relax' })}>Reconsider my “No” answers</button>}</div>}<div className="pagination"><button className="secondary-button" disabled={flow.page === 0 || loading} onClick={() => dispatch({ type: 'page', page: flow.page - 1 })}><ChevronLeft />Previous</button><span>Page {flow.page + 1}</span><button className="secondary-button" disabled={loading || (flow.page + 1) * 20 >= data.candidateCount} onClick={() => dispatch({ type: 'page', page: flow.page + 1 })}>Next<ChevronRight /></button></div><div className="finish-actions"><button className="text-button" disabled={!flow.history.length || loading} onClick={() => dispatch({ type: 'undo' })}><Undo2 size={15} />Undo last answer</button><button className="text-button" onClick={() => dispatch({ type: 'restart' })}><RotateCcw size={15} />Start over</button></div></section>; }
+
+function RecipeCard({ recipe, onOpen }: { recipe: DiscoveryCard; onOpen: (id: string) => void }) { const ready = recipe.missing.length === 0; return <article className="recipe-grid-card"><Photo className="recipe-grid-image" src={recipe.image} alt={recipe.title} /><div className="recipe-grid-content"><div className="recipe-card-badges"><span>{recipe.cuisine ?? 'Recipe'}</span><span className={ready ? 'ready-text' : ''}>{ready ? 'Ready to make' : `${recipe.missing.length} missing`}</span></div><h3>{recipe.title}</h3><p><Clock size={14} />{recipe.minutes} min</p>{!ready && <p className="missing-copy">Missing: {recipe.missing.slice(0, 3).map(fallbackLabel).join(', ')}</p>}<button className="secondary-button" onClick={() => onOpen(recipe.id)}>View recipe</button></div></article>; }
+
+function RecipeDialog({ detail, loading, error, have, onClose }: { detail: RecipeDetail | null; loading: boolean; error: string | null; have: string[]; onClose: () => void }) {
+  useEffect(() => { const close = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close); }, [onClose]);
+  return <div className="recipe-dialog-backdrop" onMouseDown={onClose}><section className="recipe-dialog" role="dialog" aria-modal="true" aria-label={detail?.title ?? 'Recipe details'} onMouseDown={event => event.stopPropagation()}><button className="dialog-close" aria-label="Close recipe details" onClick={onClose}><X /></button>{loading ? <div className="loading-state"><LoaderCircle className="spinner" /><h2>Loading recipe…</h2></div> : error ? <div className="loading-state"><CookingPot /><h2>Recipe details unavailable</h2><p>{error}</p></div> : detail && <><Photo className="dialog-image" src={detail.image} alt={detail.title} /><div className="dialog-content"><p className="eyebrow">{detail.cuisine ?? 'PantryPath'} · {detail.category ?? 'Recipe'}</p><h2>{detail.title}</h2><p className="dialog-summary"><Clock size={14} /> {detail.minutes} minutes</p>{detail.description && <p>{detail.description}</p>}<h3>What you’ll need</h3><ul className="detail-ingredients">{detail.ingredients?.map(ingredient => { const owned = have.includes(ingredient.id); return <li key={`${ingredient.id}-${ingredient.isRequired}`} className={owned ? 'owned' : ''}>{owned ? <Check size={14} /> : <Plus size={14} />}<span>{ingredient.quantity ? `${ingredient.quantity} ` : ''}{ingredient.name}{ingredient.isRequired ? '' : ' (optional)'}</span></li>; })}</ul>{detail.instructions?.length ? <><h3>Method</h3><ol className="method-list">{detail.instructions.map((instruction, index) => <li key={index}>{instruction}</li>)}</ol></> : <p className="empty-copy">Cooking instructions are not available for this recipe.</p>}</div></>}</section></div>;
 }

@@ -42,6 +42,7 @@ async function reachQuestions(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Carrot' }));
   await user.click(screen.getByRole('button', { name: 'Continue to smart questions' }));
   await screen.findByRole('heading', { name: /Do you have garlic/ });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Yes' })).toBeEnabled());
 }
 
 beforeEach(() => {
@@ -51,7 +52,7 @@ beforeEach(() => {
   }));
 });
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); sessionStorage.clear(); });
 
 describe('database-backed discovery UI', () => {
   it('preserves stage selections and answers ten unique questions without overlapping rapid clicks', async () => {

@@ -14,9 +14,12 @@ export function useDiscovery(input: DiscoveryInput) {
   useEffect(() => {
     const controller = new AbortController();
     const id = ++requestId.current;
+    // Network state is synchronized from the serialized discovery input.
+    // oxlint-disable-next-line react/set-state-in-effect
     setLoading(true);
     setError(null);
-    fetch('/api/discover', { method: 'POST', headers: { 'content-type': 'application/json' }, body: key, signal: controller.signal })
+    // A short delay coalesces rapid chip and mood changes without making answers feel sluggish.
+    const timeout = window.setTimeout(() => fetch('/api/discover', { method: 'POST', headers: { 'content-type': 'application/json' }, body: key, signal: controller.signal })
       .then(async response => {
         const body = await response.json().catch(() => null) as { error?: string } | DiscoveryResponse | null;
         if (!response.ok) throw new Error(body && 'error' in body ? body.error : 'Recipes could not be refreshed.');
@@ -32,8 +35,8 @@ export function useDiscovery(input: DiscoveryInput) {
           setSettledKey(key);
           setLoading(false);
         }
-      });
-    return () => controller.abort();
+      }), 120);
+    return () => { window.clearTimeout(timeout); controller.abort(); };
   }, [key, retryCount]);
   return { data, error, loading, retry: () => setRetryCount(value => value + 1), requestKey: key, settledKey };
 }
