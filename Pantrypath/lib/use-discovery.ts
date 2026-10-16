@@ -7,18 +7,33 @@ export function useDiscovery(input: DiscoveryInput) {
   const [data, setData] = useState<DiscoveryResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
+  const [settledKey, setSettledKey] = useState<string | null>(null);
   const requestId = useRef(0);
   const key = JSON.stringify(input);
   useEffect(() => {
     const controller = new AbortController();
     const id = ++requestId.current;
-    setLoading(true); setError(null);
+    setLoading(true);
+    setError(null);
     fetch('/api/discover', { method: 'POST', headers: { 'content-type': 'application/json' }, body: key, signal: controller.signal })
-      .then(async response => { const body = await response.json(); if (!response.ok) throw new Error(body.error ?? 'Could not load recipes'); return body as DiscoveryResponse; })
+      .then(async response => {
+        const body = await response.json().catch(() => null) as { error?: string } | DiscoveryResponse | null;
+        if (!response.ok) throw new Error(body && 'error' in body ? body.error : 'Recipes could not be refreshed.');
+        return body as DiscoveryResponse;
+      })
       .then(response => { if (id === requestId.current) setData(response); })
-      .catch(reason => { if (reason.name !== 'AbortError' && id === requestId.current) setError(reason.message); })
-      .finally(() => { if (id === requestId.current) setLoading(false); });
+      .catch((reason: unknown) => {
+        if (reason instanceof Error && reason.name === 'AbortError') return;
+        if (id === requestId.current) setError(reason instanceof Error ? reason.message : 'Recipes could not be refreshed.');
+      })
+      .finally(() => {
+        if (id === requestId.current) {
+          setSettledKey(key);
+          setLoading(false);
+        }
+      });
     return () => controller.abort();
-  }, [key]);
-  return { data, error, loading };
+  }, [key, retryCount]);
+  return { data, error, loading, retry: () => setRetryCount(value => value + 1), requestKey: key, settledKey };
 }

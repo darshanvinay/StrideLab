@@ -21,6 +21,9 @@ export function getDatabasePool(): Pool {
       ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
       max: 5,
       idleTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 10_000,
+      statement_timeout: 15_000,
+      query_timeout: 20_000,
     });
   }
   return globalThis.pantryPathPool;
