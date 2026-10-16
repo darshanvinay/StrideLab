@@ -13,6 +13,7 @@ describe('catalog SQL contracts', () => {
     expect(VIABLE_SQL).toContain('any($2::text[])');
     expect(QUESTION_SQL).toContain('any($3::text[])');
     expect(RESULTS_SQL).toContain("'{}'::text[]");
+    expect(RESULTS_SQL).toContain('cardinality(required)::integer as "requiredCount"');
     expect(RESULTS_SQL).toContain('limit $8::integer offset $9::integer');
   });
 });

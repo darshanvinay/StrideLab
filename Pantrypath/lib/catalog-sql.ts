@@ -56,6 +56,7 @@ export const RESULTS_SQL = `with viable_recipes as (
 )
 select id, title, minutes, spice, heaviness, effort, image_url as image,
        cuisine, category, missing, required,
+       cardinality(required)::integer as "requiredCount",
        (cardinality(required) - cardinality(missing))::double precision
          / greatest(cardinality(required), 1)::double precision as completeness
 from candidates
@@ -68,5 +69,6 @@ order by
     - coalesce(abs(heaviness - $6::integer), 0)
     - coalesce(abs(effort - $7::integer), 0)
   ) desc,
+  cardinality(missing) asc,
   id
 limit $8::integer offset $9::integer`;

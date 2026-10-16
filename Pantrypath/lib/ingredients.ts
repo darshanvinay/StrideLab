@@ -60,7 +60,7 @@ const SEEDS: IngredientSeed[] = [
 
 const PREP_WORDS = /\b(?:fresh|frozen|canned|cooked|dried|ground|large|small|medium|chopped|minced|diced|sliced|grated|shredded|peeled|crushed|boneless|skinless|lean|low sodium|reduced sodium)\b/g;
 const NON_IDENTITY_SUFFIX = /\b(?:to taste|for garnish|for serving)\b.*$/;
-const GENERIC_EXCLUSIONS = /\b(?:broth|stock|sauce|seasoning|flavor|flavour|bouillon|gravy|soup|vinegar|wine|flour|powder|paste|flakes|oil)\b/;
+const GENERIC_EXCLUSIONS = /\b(?:broth|stock|sauce|seasoning|flavor|flavour|bouillon|gravy|soup|vinegar|wine|flour|powder|paste|flake|flakes|oil)\b/;
 
 function baseIngredientText(raw: string): string {
   return raw.toLowerCase().normalize('NFKD').replace(/[’']/g, '').replace(/[_-]+/g, ' ')

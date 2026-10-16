@@ -130,4 +130,21 @@ describe('database-backed discovery UI', () => {
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     expect(localStorage.getItem('pantrypath-theme')).toBe('dark');
   });
+
+  it('restores discovery progress and lets the user remove a pantry item', async () => {
+    const user = userEvent.setup();
+    render(<PantryPathDatabase />);
+    await screen.findByRole('heading', { name: 'What are you craving today?' });
+    await user.click(screen.getByRole('button', { name: 'Continue to proteins' }));
+    await user.click(screen.getByRole('button', { name: 'Chicken' }));
+    await waitFor(() => expect(sessionStorage.getItem('pantrypath-discovery-v2')).toContain('chicken'));
+
+    cleanup();
+    render(<PantryPathDatabase />);
+    expect(await screen.findByRole('heading', { name: 'Which proteins do you have?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /My pantry 1/ }));
+    expect(screen.getByRole('heading', { name: 'Ingredients you have' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove Chicken' }));
+    expect(screen.getByRole('button', { name: /My pantry 0/ })).toBeInTheDocument();
+  });
 });
