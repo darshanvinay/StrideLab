@@ -25,7 +25,7 @@ export const QUESTION_SQL = `with viable_recipes as (
     and not (ri.ingredient_id = any($3::text[]))
   group by ri.ingredient_id, totals.total
 )
-select ingredient_id as id
+select ingredient_id as id, required_count::integer, total::integer
 from frequencies
 where required_count > 0 and required_count < total and total > 0
 order by -(
@@ -55,7 +55,9 @@ export const RESULTS_SQL = `with viable_recipes as (
            vr.tags, vr.created_at, vr.updated_at
 )
 select id, title, minutes, spice, heaviness, effort, image_url as image,
-       cuisine, category, missing, required
+       cuisine, category, missing, required,
+       (cardinality(required) - cardinality(missing))::double precision
+         / greatest(cardinality(required), 1)::double precision as completeness
 from candidates
 order by
   case when $4::integer is null then 0 else minutes end,

@@ -1,7 +1,15 @@
 import type { Ingredient, State } from './types';
 
-export type DiscoveryCard = { id: string; title: string; minutes: number; spice: 0|1|2|3; heaviness: 0|1|2|3; effort: 0|1|2|3; image?: string; cuisine?: string; category?: string; missing: string[] };
-export type DiscoveryResponse = { question: string | null; candidateCount: number; results: DiscoveryCard[]; cuisines: string[]; ingredients: Ingredient[]; continueAsking: boolean };
+export type DiscoveryCard = { id: string; title: string; minutes: number; spice: 0|1|2|3; heaviness: 0|1|2|3; effort: 0|1|2|3; image?: string; cuisine?: string; category?: string; missing: string[]; completeness?: number };
+export type DiscoveryResponse = {
+  question: string | null;
+  questionRequiredCount: number;
+  candidateCount: number;
+  results: DiscoveryCard[];
+  cuisines: string[];
+  ingredients: Ingredient[];
+  continueAsking: boolean;
+};
 export type DiscoveryInput = { have: string[]; haveNot: string[]; asked: string[]; cuisine?: string | null; mood: State['mood']; page?: number; pageSize?: number };
 
 export function parseDiscoveryInput(value: unknown): DiscoveryInput {
