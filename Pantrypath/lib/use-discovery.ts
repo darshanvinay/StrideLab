@@ -1,17 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { DiscoveryInput, DiscoveryResponse } from './discovery';
+import { discoveryKey, type DiscoveryInput, type DiscoveryResponse } from './discovery';
 
-export function useDiscovery(input: DiscoveryInput) {
-  const [data, setData] = useState<DiscoveryResponse | null>(null);
+export function useDiscovery(input: DiscoveryInput, initialData?: DiscoveryResponse, initialKey?: string) {
+  const key = discoveryKey(input);
+  const canUseInitial = Boolean(initialData && initialKey === key);
+  const [data, setData] = useState<DiscoveryResponse | null>(canUseInitial ? initialData! : null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!canUseInitial);
   const [retryCount, setRetryCount] = useState(0);
-  const [settledKey, setSettledKey] = useState<string | null>(null);
+  const [settledKey, setSettledKey] = useState<string | null>(canUseInitial ? key : null);
   const requestId = useRef(0);
-  const key = JSON.stringify(input);
+  const skippedInitial = useRef(false);
   useEffect(() => {
+    if (canUseInitial && !skippedInitial.current) { skippedInitial.current = true; return; }
     const controller = new AbortController();
     const id = ++requestId.current;
     // Network state is synchronized from the serialized discovery input.
@@ -37,6 +40,6 @@ export function useDiscovery(input: DiscoveryInput) {
         }
       }), 120);
     return () => { window.clearTimeout(timeout); controller.abort(); };
-  }, [key, retryCount]);
+  }, [canUseInitial, key, retryCount]);
   return { data, error, loading, retry: () => setRetryCount(value => value + 1), requestKey: key, settledKey };
 }
