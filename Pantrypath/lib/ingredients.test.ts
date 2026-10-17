@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import sourceIngredients from '../data/ingredients.json';
-import { canonicalIngredient, isMainIngredient, isPickerIngredient, normalizeIngredient, VEGETABLE_PICKER_DENYLIST } from './ingredients';
+import {
+  canonicalIngredient,
+  isMainIngredient,
+  isPickerIngredient,
+  normalizeIngredient,
+  VEGETABLE_PICKER_DENYLIST,
+} from './ingredients';
 
 describe('ingredient normalization', () => {
   it.each([
@@ -17,10 +23,18 @@ describe('ingredient normalization', () => {
   it('assigns an exact UI category and rejects sauce or stock false positives', () => {
     expect(canonicalIngredient('chicken breasts').category).toBe('protein');
     expect(canonicalIngredient('green beans').category).toBe('vegetable');
-    expect(isMainIngredient(canonicalIngredient('chicken broth', { category: 'protein' }))).toBe(false);
-    expect(isMainIngredient(canonicalIngredient('fish sauce', { category: 'protein' }))).toBe(false);
-    expect(isMainIngredient(canonicalIngredient('rice vinegar', { category: 'starch' }))).toBe(false);
-    expect(isMainIngredient(canonicalIngredient('bread flour', { category: 'starch' }))).toBe(false);
+    expect(isMainIngredient(canonicalIngredient('chicken broth', { category: 'protein' }))).toBe(
+      false,
+    );
+    expect(isMainIngredient(canonicalIngredient('fish sauce', { category: 'protein' }))).toBe(
+      false,
+    );
+    expect(isMainIngredient(canonicalIngredient('rice vinegar', { category: 'starch' }))).toBe(
+      false,
+    );
+    expect(isMainIngredient(canonicalIngredient('bread flour', { category: 'starch' }))).toBe(
+      false,
+    );
   });
 
   it('creates stable fallback IDs for new ingredients', () => {
@@ -46,14 +60,23 @@ describe('ingredient normalization', () => {
   });
 
   it('uses natural plural labels for audited fallback questions', () => {
-    expect(canonicalIngredient('red pepper flakes')).toMatchObject({ name: 'Red pepper flakes', questionLabel: 'red pepper flakes' });
-    expect(canonicalIngredient('cumin seeds')).toMatchObject({ name: 'Cumin seeds', questionLabel: 'cumin seeds' });
+    expect(canonicalIngredient('red pepper flakes')).toMatchObject({
+      name: 'Red pepper flakes',
+      questionLabel: 'red pepper flakes',
+    });
+    expect(canonicalIngredient('cumin seeds')).toMatchObject({
+      name: 'Cumin seeds',
+      questionLabel: 'cumin seeds',
+    });
   });
 
   it('never exposes a denylisted dataset ingredient in the vegetable picker', () => {
     for (const source of sourceIngredients) {
       const ingredient = canonicalIngredient(source.id, source);
-      if (isPickerIngredient(ingredient, 'vegetable')) expect([ingredient.name ?? ingredient.id, ...(ingredient.aliases ?? [])].join(' ')).not.toMatch(VEGETABLE_PICKER_DENYLIST);
+      if (isPickerIngredient(ingredient, 'vegetable'))
+        expect(
+          [ingredient.name ?? ingredient.id, ...(ingredient.aliases ?? [])].join(' '),
+        ).not.toMatch(VEGETABLE_PICKER_DENYLIST);
     }
   });
 });

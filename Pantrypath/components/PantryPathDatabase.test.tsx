@@ -7,7 +7,18 @@ import '@testing-library/jest-dom/vitest';
 import PantryPathDatabase from './PantryPathDatabase';
 import ThemeToggle from './ThemeToggle';
 
-const questions = ['garlic', 'ginger', 'tomato', 'onion', 'lemon', 'spinach', 'mushroom', 'cheese', 'milk', 'yogurt'];
+const questions = [
+  'garlic',
+  'ginger',
+  'tomato',
+  'onion',
+  'lemon',
+  'spinach',
+  'mushroom',
+  'cheese',
+  'milk',
+  'yogurt',
+];
 const ingredients = [
   { id: 'chicken', name: 'Chicken', category: 'protein', isStaple: false },
   { id: 'egg', name: 'Eggs', category: 'protein', isStaple: false },
@@ -15,7 +26,12 @@ const ingredients = [
   { id: 'potato', name: 'Potatoes', category: 'starch', isStaple: false },
   { id: 'carrot', name: 'Carrots', category: 'vegetable', isStaple: false },
   { id: 'salt', name: 'Salt', category: 'seasoning', isStaple: true },
-  ...questions.map(id => ({ id, name: id.replace(/^./, value => value.toUpperCase()), category: 'other', isStaple: false })),
+  ...questions.map((id) => ({
+    id,
+    name: id.replace(/^./, (value) => value.toUpperCase()),
+    category: 'other',
+    isStaple: false,
+  })),
 ];
 
 function response(body: unknown, ok = true) {
@@ -24,8 +40,11 @@ function response(body: unknown, ok = true) {
 
 function discoveryBody(input: { asked?: string[]; cuisine?: string | null }) {
   const asked = input.asked ?? [];
-  const question = questions.find(item => !asked.includes(item)) ?? null;
-  const candidateCount = input.cuisine === 'Indian' ? Math.max(10, 206 - asked.length * 17) : Math.max(10, 30 - asked.length * 2);
+  const question = questions.find((item) => !asked.includes(item)) ?? null;
+  const candidateCount =
+    input.cuisine === 'Indian'
+      ? Math.max(10, 206 - asked.length * 17)
+      : Math.max(10, 30 - asked.length * 2);
   return {
     question,
     questionRequiredCount: Math.floor(candidateCount / 2),
@@ -34,8 +53,22 @@ function discoveryBody(input: { asked?: string[]; cuisine?: string | null }) {
     makeNowCount: Math.max(0, 3 - asked.length),
     nearMatchCount: Math.max(0, 12 - asked.length),
     continueAsking: question !== null,
-    cuisines: ['Italian', 'Indian'], ingredients,
-    results: [{ id: 'recipe-1', title: 'Garden Supper', minutes: 25, spice: 1, heaviness: 1, effort: 1, cuisine: 'Italian', missing: [], requiredCount: 3, ownedCount: 3 }],
+    cuisines: ['Italian', 'Indian'],
+    ingredients,
+    results: [
+      {
+        id: 'recipe-1',
+        title: 'Garden Supper',
+        minutes: 25,
+        spice: 1,
+        heaviness: 1,
+        effort: 1,
+        cuisine: 'Italian',
+        missing: [],
+        requiredCount: 3,
+        ownedCount: 3,
+      },
+    ],
   };
 }
 
@@ -57,13 +90,22 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   window.history.replaceState({}, '', '/discover');
-  vi.stubGlobal('fetch', vi.fn(async (_url: string, options?: RequestInit) => {
-    const input = JSON.parse(String(options?.body ?? '{}'));
-    return response(discoveryBody(input));
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_url: string, options?: RequestInit) => {
+      const input = JSON.parse(String(options?.body ?? '{}'));
+      return response(discoveryBody(input));
+    }),
+  );
 });
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); sessionStorage.clear(); window.history.replaceState({}, '', '/discover'); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  sessionStorage.clear();
+  window.history.replaceState({}, '', '/discover');
+});
 
 describe('database-backed discovery UI', () => {
   it('preserves stage selections and answers ten unique questions', async () => {
@@ -75,14 +117,22 @@ describe('database-backed discovery UI', () => {
       await screen.findByRole('heading', { name: new RegExp(`Do you have ${questions[index]}`) });
       const action = (['Yes', 'No', 'Skip'] as const)[index % 3];
       await user.click(screen.getByRole('button', { name: action }));
-      if (index < questions.length - 1) await screen.findByRole('heading', { name: new RegExp(`Do you have ${questions[index + 1]}`) });
+      if (index < questions.length - 1)
+        await screen.findByRole('heading', {
+          name: new RegExp(`Do you have ${questions[index + 1]}`),
+        });
       else await screen.findByText('How many questions did it take?');
     }
 
-    const submitted = vi.mocked(fetch).mock.calls.map(call => JSON.parse(String(call[1]?.body ?? '{}'))).filter(body => body.asked?.length);
+    const submitted = vi
+      .mocked(fetch)
+      .mock.calls.map((call) => JSON.parse(String(call[1]?.body ?? '{}')))
+      .filter((body) => body.asked?.length);
     expect(submitted.at(-1).asked).toEqual(questions);
     expect(new Set(submitted.at(-1).asked)).toHaveLength(10);
-    expect(submitted.at(-1).have).toEqual(expect.arrayContaining(['chicken', 'rice', 'carrot', 'garlic']));
+    expect(submitted.at(-1).have).toEqual(
+      expect.arrayContaining(['chicken', 'rice', 'carrot', 'garlic']),
+    );
     expect(submitted.at(-1).haveNot).toContain('ginger');
   });
 
@@ -95,7 +145,10 @@ describe('database-backed discovery UI', () => {
     fireEvent.keyDown(window, { key: 's' });
 
     await screen.findByRole('heading', { name: /Do you have onion/ });
-    const submitted = vi.mocked(fetch).mock.calls.map(call => JSON.parse(String(call[1]?.body ?? '{}'))).filter(body => body.asked?.length);
+    const submitted = vi
+      .mocked(fetch)
+      .mock.calls.map((call) => JSON.parse(String(call[1]?.body ?? '{}')))
+      .filter((body) => body.asked?.length);
     expect(submitted.at(-1).asked).toEqual(['garlic', 'ginger', 'tomato']);
     expect(submitted.at(-1).have).toEqual(expect.arrayContaining(['garlic']));
     expect(submitted.at(-1).haveNot).toContain('ginger');
@@ -115,7 +168,10 @@ describe('database-backed discovery UI', () => {
     await user.click(ready);
     expect(await screen.findByText(/206 remaining recipes/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Do you have garlic/ })).toBeInTheDocument();
-    const indianCalls = vi.mocked(fetch).mock.calls.map(call => JSON.parse(String(call[1]?.body ?? '{}'))).filter(body => body.cuisine === 'Indian');
+    const indianCalls = vi
+      .mocked(fetch)
+      .mock.calls.map((call) => JSON.parse(String(call[1]?.body ?? '{}')))
+      .filter((body) => body.cuisine === 'Indian');
     expect(indianCalls.length).toBeGreaterThan(0);
   });
 
@@ -127,7 +183,9 @@ describe('database-backed discovery UI', () => {
     await user.click(screen.getByRole('button', { name: 'Chicken' }));
     await user.click(screen.getByRole('switch', { name: 'Only use what I picked' }));
     await waitFor(() => {
-      const submitted = vi.mocked(fetch).mock.calls.map(call => JSON.parse(String(call[1]?.body ?? '{}')));
+      const submitted = vi
+        .mocked(fetch)
+        .mock.calls.map((call) => JSON.parse(String(call[1]?.body ?? '{}')));
       expect(submitted.at(-1)).toMatchObject({ strictMode: true, selected: ['chicken'] });
     });
   });
@@ -139,7 +197,9 @@ describe('database-backed discovery UI', () => {
     await user.click(screen.getByRole('button', { name: /Show me what/ }));
     expect(await screen.findByRole('heading', { name: 'Garden Supper' })).toBeInTheDocument();
 
-    vi.mocked(fetch).mockResolvedValueOnce(response({ error: 'Recipes could not be refreshed. Please try again.' }, false));
+    vi.mocked(fetch).mockResolvedValueOnce(
+      response({ error: 'Recipes could not be refreshed. Please try again.' }, false),
+    );
     await user.click(screen.getAllByRole('button', { name: 'Spicy' })[0]);
     expect(await screen.findByRole('alert')).toHaveTextContent('last results are still shown');
     expect(screen.getByRole('heading', { name: 'Garden Supper' })).toBeInTheDocument();
@@ -151,12 +211,16 @@ describe('database-backed discovery UI', () => {
     const user = userEvent.setup();
     render(<PantryPathDatabase />);
     await reachQuestions(user);
-    vi.mocked(fetch).mockResolvedValueOnce(response({ error: 'Recipes could not be refreshed. Please try again.' }, false));
+    vi.mocked(fetch).mockResolvedValueOnce(
+      response({ error: 'Recipes could not be refreshed. Please try again.' }, false),
+    );
     await user.click(screen.getByRole('button', { name: 'Yes' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { name: /Do you have ginger/ })).toBeInTheDocument();
-    const submitted = vi.mocked(fetch).mock.calls.map(call => JSON.parse(String(call[1]?.body ?? '{}')));
+    const submitted = vi
+      .mocked(fetch)
+      .mock.calls.map((call) => JSON.parse(String(call[1]?.body ?? '{}')));
     expect(submitted.at(-1).asked).toContain('garlic');
     expect(submitted.at(-1).have).toContain('garlic');
   });
@@ -176,11 +240,15 @@ describe('database-backed discovery UI', () => {
     await screen.findByRole('heading', { name: 'What are you craving today?' });
     await user.click(screen.getByRole('button', { name: 'Continue to proteins' }));
     await user.click(screen.getByRole('button', { name: 'Chicken' }));
-    await waitFor(() => expect(sessionStorage.getItem('pantrypath-discovery-v2')).toContain('chicken'));
+    await waitFor(() =>
+      expect(sessionStorage.getItem('pantrypath-discovery-v2')).toContain('chicken'),
+    );
 
     cleanup();
     render(<PantryPathDatabase />);
-    expect(await screen.findByRole('heading', { name: 'Which proteins do you have?' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Which proteins do you have?' }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /My pantry 1/ }));
     await user.click(screen.getByRole('button', { name: 'Remove Chicken' }));
     expect(screen.getByRole('button', { name: /My pantry 0/ })).toBeInTheDocument();

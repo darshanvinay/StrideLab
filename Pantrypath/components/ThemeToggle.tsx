@@ -7,12 +7,15 @@ type Theme = 'dark' | 'light';
 
 export default function ThemeToggle() {
   const theme = useSyncExternalStore(
-    callback => {
+    (callback) => {
       const observer = new MutationObserver(callback);
-      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+      });
       return () => observer.disconnect();
     },
-    () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
+    () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'),
     () => 'dark' as Theme,
   );
 
@@ -22,7 +25,14 @@ export default function ThemeToggle() {
     localStorage.setItem('pantrypath-theme', next);
   }
 
-  return <button className="icon-button" type="button" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} onClick={toggleTheme}>
-    {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
-  </button>;
+  return (
+    <button
+      className="icon-button"
+      type="button"
+      aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+      onClick={toggleTheme}
+    >
+      {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
+    </button>
+  );
 }

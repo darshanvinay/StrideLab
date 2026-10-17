@@ -23,7 +23,10 @@ const patterns = [
   ['Anthropic API key', /\bsk-ant-[A-Za-z0-9_-]{20,}\b/],
   ['Google API key', /\bAIza[0-9A-Za-z_-]{30,}\b/],
   ['bearer token', /\bBearer\s+[A-Za-z0-9._~+/-]{20,}={0,2}\b/i],
-  ['credentialed database URL', /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?):\/\/[^\s:/]+:([^\s@]+)@/i],
+  [
+    'credentialed database URL',
+    /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?):\/\/[^\s:/]+:([^\s@]+)@/i,
+  ],
 ];
 
 const ignoredExtensions = new Set([
@@ -59,7 +62,9 @@ function scan(path, content) {
 
 const stagedOnly = process.argv.includes('--staged');
 const names = stagedOnly
-  ? git(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '--', projectPrefix]).trim().split('\n')
+  ? git(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '--', projectPrefix])
+      .trim()
+      .split('\n')
   : git(['ls-files', '-co', '--exclude-standard', '--', projectPrefix]).trim().split('\n');
 
 const findings = [];
@@ -84,4 +89,6 @@ if (findings.length) {
   process.exit(1);
 }
 
-console.log(`Secret scan passed for ${names.filter(Boolean).length} ${stagedOnly ? 'staged' : 'tracked/unignored'} files.`);
+console.log(
+  `Secret scan passed for ${names.filter(Boolean).length} ${stagedOnly ? 'staged' : 'tracked/unignored'} files.`,
+);

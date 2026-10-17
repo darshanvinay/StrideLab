@@ -2,14 +2,36 @@ import { describe, expect, it } from 'vitest';
 import { binaryEntropy, createRecipeEngine, getViable } from './recipes';
 import type { Ingredient, Recipe, State } from './types';
 
-const ingredient = (id: string, isStaple = false): Ingredient => ({ id, category: 'other', isStaple });
-const engine = createRecipeEngine([ingredient('salt', true), ingredient('oil', true)], [
-  { from: 'egg', to: ['flax', 'water'], note: 'Replacement bundle' },
-  { from: 'egg', to: ['tofu'] },
-]);
-const state = (patch: Partial<State> = {}): State => ({ have: new Set(), haveNot: new Set(), asked: new Set(), mood: {}, ...patch });
+const ingredient = (id: string, isStaple = false): Ingredient => ({
+  id,
+  category: 'other',
+  isStaple,
+});
+const engine = createRecipeEngine(
+  [ingredient('salt', true), ingredient('oil', true)],
+  [
+    { from: 'egg', to: ['flax', 'water'], note: 'Replacement bundle' },
+    { from: 'egg', to: ['tofu'] },
+  ],
+);
+const state = (patch: Partial<State> = {}): State => ({
+  have: new Set(),
+  haveNot: new Set(),
+  asked: new Set(),
+  mood: {},
+  ...patch,
+});
 const recipe = (id: string, required: string[], patch: Partial<Recipe> = {}): Recipe => ({
-  id, title: id, required, optional: [], minutes: 20, spice: 0, heaviness: 0, effort: 0, tags: [], ...patch,
+  id,
+  title: id,
+  required,
+  optional: [],
+  minutes: 20,
+  spice: 0,
+  heaviness: 0,
+  effort: 0,
+  tags: [],
+  ...patch,
 });
 
 describe('getViable', () => {
@@ -23,11 +45,18 @@ describe('getViable', () => {
 
 describe('score', () => {
   it('counts known ingredients and staples with set semantics', () => {
-    expect(engine.score(recipe('a', ['egg', 'salt', 'rice', 'rice']), state({ have: new Set(['egg']) }))).toBeCloseTo(2 / 3);
+    expect(
+      engine.score(recipe('a', ['egg', 'salt', 'rice', 'rice']), state({ have: new Set(['egg']) })),
+    ).toBeCloseTo(2 / 3);
   });
   it('subtracts differences including explicitly chosen zero values', () => {
     const r = recipe('a', ['egg'], { spice: 3, heaviness: 2, effort: 1 });
-    expect(engine.score(r, state({ have: new Set(['egg']), mood: { spice: 0, heaviness: 1, effort: 1 } }))).toBe(-3);
+    expect(
+      engine.score(
+        r,
+        state({ have: new Set(['egg']), mood: { spice: 0, heaviness: 1, effort: 1 } }),
+      ),
+    ).toBe(-3);
     expect(engine.score(r, state({ mood: { time: 10 } }))).toBe(0);
   });
   it('treats empty requirements as complete', () => {
@@ -37,7 +66,11 @@ describe('score', () => {
 
 describe('nextQuestion', () => {
   it('maximizes weighted entropy and ignores optional ingredients', () => {
-    const recipes = [recipe('a', ['x'], { optional: ['optional'] }), recipe('b', ['y']), recipe('c', ['z'])];
+    const recipes = [
+      recipe('a', ['x'], { optional: ['optional'] }),
+      recipe('b', ['y']),
+      recipe('c', ['z']),
+    ];
     expect(engine.nextQuestion(recipes, { a: 8, b: 5, c: 3 }, state())).toBe('x');
     expect(binaryEntropy(0.5)).toBe(1);
     expect(binaryEntropy(0)).toBe(0);
@@ -53,27 +86,53 @@ describe('nextQuestion', () => {
     expect(engine.nextQuestion([...recipes].reverse(), {}, state())).toBe('a');
   });
   it('skips staples, known/asked ingredients, and shares 0 or 1', () => {
-    const recipes = [recipe('1', ['salt', 'all', 'yes', 'no', 'asked', 'zero']), recipe('2', ['all'])];
-    const s = state({ have: new Set(['yes']), haveNot: new Set(['no']), asked: new Set(['asked', 'zero']) });
+    const recipes = [
+      recipe('1', ['salt', 'all', 'yes', 'no', 'asked', 'zero']),
+      recipe('2', ['all']),
+    ];
+    const s = state({
+      have: new Set(['yes']),
+      haveNot: new Set(['no']),
+      asked: new Set(['asked', 'zero']),
+    });
     expect(engine.nextQuestion(recipes, {}, s)).toBeNull();
-    expect(engine.nextQuestion([recipe('1', ['x']), recipe('2', ['y'])], { '1': 0, '2': 1 }, state())).toBeNull();
+    expect(
+      engine.nextQuestion([recipe('1', ['x']), recipe('2', ['y'])], { '1': 0, '2': 1 }, state()),
+    ).toBeNull();
   });
   it('handles empty and zero weight pools and rejects invalid weights', () => {
     expect(engine.nextQuestion([], {}, state())).toBeNull();
     expect(engine.nextQuestion([recipe('1', ['x'])], { '1': 0 }, state())).toBeNull();
     for (const weight of [-1, NaN, Infinity]) {
-      expect(() => engine.nextQuestion([recipe('1', ['x'])], { '1': weight }, state())).toThrow('Invalid weight');
+      expect(() => engine.nextQuestion([recipe('1', ['x'])], { '1': weight }, state())).toThrow(
+        'Invalid weight',
+      );
     }
-    expect(engine.nextQuestion([recipe('1', ['x']), recipe('2', ['y'])], { '1': 1e308, '2': 1e308 }, state())).toBe('x');
+    expect(
+      engine.nextQuestion(
+        [recipe('1', ['x']), recipe('2', ['y'])],
+        { '1': 1e308, '2': 1e308 },
+        state(),
+      ),
+    ).toBe('x');
   });
 });
 
 describe('oneAway', () => {
   it('includes exactly one missing required ingredient, even when explicitly unavailable', () => {
-    const recipes = [recipe('one', ['salt', 'egg', 'egg']), recipe('none', ['salt']), recipe('two', ['egg', 'rice'])];
+    const recipes = [
+      recipe('one', ['salt', 'egg', 'egg']),
+      recipe('none', ['salt']),
+      recipe('two', ['egg', 'rice']),
+    ];
     const s = state({ have: new Set(['flax', 'water']), haveNot: new Set(['egg']) });
-    expect(engine.oneAway(recipes, s)).toEqual([{ recipe: recipes[0], missing: 'egg',
-      substitutions: [{ from: 'egg', to: ['flax', 'water'], note: 'Replacement bundle' }] }]);
+    expect(engine.oneAway(recipes, s)).toEqual([
+      {
+        recipe: recipes[0],
+        missing: 'egg',
+        substitutions: [{ from: 'egg', to: ['flax', 'water'], note: 'Replacement bundle' }],
+      },
+    ]);
   });
   it('requires the complete replacement bundle and keeps recipes without suggestions', () => {
     const [result] = engine.oneAway([recipe('one', ['egg'])], state({ have: new Set(['flax']) }));
