@@ -11,6 +11,13 @@ export default defineConfig([
       '@next/next/no-img-element': 'off',
     },
   },
+  {
+    files: ['components/PantryPathDatabase.tsx'],
+    rules: {
+      // Hydration restoration and request settlement intentionally synchronize browser state.
+      'react-hooks/set-state-in-effect': 'off',
+    },
+  },
   globalIgnores([
     '.next/**',
     'build/**',

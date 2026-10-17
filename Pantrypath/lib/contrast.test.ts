@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+const normalizedCss = css.replace(/\s+/g, ' ');
 
 function luminance(hex: string) {
   const channels = hex.match(/[a-f\d]{2}/gi)!.map(value => Number.parseInt(value, 16) / 255)
@@ -15,7 +16,9 @@ function ratio(foreground: string, background: string) {
 }
 
 function tokens(selector: string) {
-  const body = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]+)\\}`))?.[1] ?? '';
+  // CSS formatting may wrap comma-separated selectors without changing their meaning.
+  const normalizedSelector = selector.replace(/\s+/g, ' ');
+  const body = normalizedCss.match(new RegExp(`${normalizedSelector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]+)\\}`))?.[1] ?? '';
   return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[a-f\d]{6})/gi)].map(match => [match[1], match[2]]));
 }
 

@@ -79,7 +79,6 @@ export default function PantryPathDatabase({ initialData, initialKey }: { initia
 
   // Storage is browser-only, so restoration intentionally happens after hydration.
   // oxlint-disable-next-line react/set-state-in-effect
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { try { const saved = sessionStorage.getItem(STORAGE_KEY); const restoredState = saved ? { ...initialState, ...JSON.parse(saved) } : initialState; const requested = new URLSearchParams(location.search).get('step') as Stage | null; dispatch({ type: 'restore', state: requested && STAGE_ORDER.includes(requested) ? { ...restoredState, stage: requested, maxStage: Math.max(restoredState.maxStage, STAGE_ORDER.indexOf(requested)) } : restoredState }); } catch { /* A malformed session starts clean. */ } setRestored(true); }, []);
   useEffect(() => { if (restored) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(flow)); }, [flow, restored]);
   const input = useMemo<DiscoveryInput>(() => ({ have: flow.have, selected: flow.selected, haveNot: flow.haveNot, asked: flow.asked, cuisine: flow.cuisine, mood: flow.mood, strictMode: flow.strictMode, page: flow.page, pageSize: flow.pageSize }), [flow]);
@@ -91,7 +90,6 @@ export default function PantryPathDatabase({ initialData, initialKey }: { initia
 
   // The settled request unlocks the next question after its answer reaches the API.
   // oxlint-disable-next-line react/set-state-in-effect
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (pendingQuestion && settledKey === requestKey) { pendingRef.current = null; setPendingQuestion(null); } }, [pendingQuestion, requestKey, settledKey]);
   const commitAnswer = useCallback((value: Answer) => { const id = data?.question; if (!id || pendingRef.current || loading || error || !dataCurrent || flow.asked.includes(id)) return false; pendingRef.current = id; setPendingQuestion(id); dispatch({ type: 'answer', id, answer: value }); return true; }, [data?.question, dataCurrent, error, flow.asked, loading]);
   const answer = useCallback((value: Answer) => { if (commitAnswer(value)) return; if (!error && answerQueue.current.length < 2) { answerQueue.current.push(value); setQueuedAnswers(answerQueue.current.length); } }, [commitAnswer, error]);
