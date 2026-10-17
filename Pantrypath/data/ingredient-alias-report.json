@@ -1,6 +1,6 @@
 {
   "sourceIngredients": 400,
-  "canonicalIngredients": 331,
+  "canonicalIngredients": 328,
   "mergedAliases": [
     {
       "canonicalId": "apple",
@@ -203,7 +203,8 @@
         "linguine",
         "macaroni",
         "orzo pasta",
-        "pasta"
+        "pasta",
+        "penne pasta"
       ]
     },
     {
@@ -211,7 +212,9 @@
       "aliases": [
         "oatmeal",
         "oats",
+        "old fashioned oats",
         "quick cooking oats",
+        "quick oats",
         "rolled oats"
       ]
     },
@@ -876,10 +879,6 @@
       "source": "peas"
     },
     {
-      "canonicalId": "penne_pasta",
-      "source": "penne pasta"
-    },
-    {
       "canonicalId": "pesto_sauce",
       "source": "pesto sauce"
     },
@@ -1200,5 +1199,106 @@
       "source": "zucchini"
     }
   ],
-  "nearDuplicates": []
+  "nearDuplicates": [],
+  "auditedMappings": [
+    {
+      "raw": "bean sprout",
+      "id": "bean_sprout",
+      "displayName": "Bean sprouts",
+      "questionLabel": "bean sprouts",
+      "category": "vegetable"
+    },
+    {
+      "raw": "old fashioned oats",
+      "id": "oats",
+      "displayName": "Oats",
+      "questionLabel": "oats",
+      "category": "starch"
+    },
+    {
+      "raw": "quick oats",
+      "id": "oats",
+      "displayName": "Oats",
+      "questionLabel": "oats",
+      "category": "starch"
+    },
+    {
+      "raw": "penne pasta",
+      "id": "pasta",
+      "displayName": "Pasta",
+      "questionLabel": "pasta",
+      "category": "starch"
+    },
+    {
+      "raw": "coarse black pepper",
+      "id": "coarse_black_pepper",
+      "displayName": "Coarse black pepper",
+      "questionLabel": "coarse black pepper",
+      "category": "seasoning"
+    },
+    {
+      "raw": "cracked black pepper",
+      "id": "cracked_black_pepper",
+      "displayName": "Cracked black pepper",
+      "questionLabel": "cracked black pepper",
+      "category": "seasoning"
+    },
+    {
+      "raw": "white pepper",
+      "id": "white_pepper",
+      "displayName": "White pepper",
+      "questionLabel": "white pepper",
+      "category": "seasoning"
+    },
+    {
+      "raw": "lemon pepper",
+      "id": "lemon_pepper",
+      "displayName": "Lemon pepper",
+      "questionLabel": "lemon pepper",
+      "category": "seasoning"
+    },
+    {
+      "raw": "monterey jack pepper cheese",
+      "id": "monterey_jack_pepper_cheese",
+      "displayName": "Monterey Jack pepper cheese",
+      "questionLabel": "monterey jack pepper cheese",
+      "category": "dairy"
+    },
+    {
+      "raw": "tomato juice",
+      "id": "tomato_juice",
+      "displayName": "Tomato juice",
+      "questionLabel": "tomato juice",
+      "category": "pantry"
+    },
+    {
+      "raw": "tomato puree",
+      "id": "tomato_puree",
+      "displayName": "Tomato puree",
+      "questionLabel": "tomato puree",
+      "category": "pantry"
+    },
+    {
+      "raw": "mashed potato",
+      "id": "mashed_potato",
+      "displayName": "Mashed potato",
+      "questionLabel": "mashed potato",
+      "category": "prepared"
+    },
+    {
+      "raw": "red pepper flakes",
+      "id": "red_pepper_flake",
+      "displayName": "Red pepper flakes",
+      "questionLabel": "red pepper flakes",
+      "category": "seasoning"
+    },
+    {
+      "raw": "cumin seeds",
+      "id": "cumin_seed",
+      "displayName": "Cumin seeds",
+      "questionLabel": "cumin seeds",
+      "category": "seasoning"
+    }
+  ],
+  "pickerDenylistViolations": []
 }

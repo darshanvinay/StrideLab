@@ -1,10 +1,11 @@
 import 'server-only';
 
 import { getDatabasePool } from './db';
-import { QUESTION_SQL, RESULTS_SQL, VIABLE_SQL } from './catalog-sql';
+import { METRICS_SQL, QUESTION_SQL, RESULTS_SQL } from './catalog-sql';
 import type { DiscoveryCard, DiscoveryInput, DiscoveryResponse } from './discovery';
 import type { Ingredient } from './types';
 import { canonicalIngredient, normalizeIngredient } from './ingredients';
+import { normalizeRecipeTitle } from './text';
 
 type Metadata = { ingredients: Ingredient[]; cuisines: string[]; dbIdsByCanonical: Map<string, string[]> };
 let metadataPromise: Promise<Metadata> | null = null;
@@ -61,15 +62,19 @@ export async function discover(input: DiscoveryInput): Promise<DiscoveryResponse
   const pageSize = input.pageSize ?? 20;
   const metadata = await discoveryMetadata();
   const expand = (ids: string[]) => [...new Set(ids.flatMap(id => metadata.dbIdsByCanonical.get(normalizeIngredient(id)) ?? [id]))];
+  const have = expand(input.have);
+  const picked = expand(input.selected ?? input.have);
   const known = expand([...input.have, ...input.haveNot, ...input.asked]);
-  const shared: [string | null, string[]] = [input.cuisine ?? null, expand(input.haveNot)];
+  const selectedCategories = [...new Set((input.selected ?? input.have).map(id => metadata.ingredients.find(item => item.id === normalizeIngredient(id))?.category).filter((category): category is string => Boolean(category)))]
+    .flatMap(category => category === 'starch' ? ['starch', 'grain'] : category === 'protein' ? ['protein', 'legume'] : [category]);
+  const shared: [string | null, string[], boolean, string[], string[]] = [input.cuisine ?? null, expand(input.haveNot), input.strictMode ?? false, picked, [...new Set(selectedCategories)]];
 
-  const [total, question, results] = await Promise.all([
-    db.query<{ count: string }>(`select count(*) ${VIABLE_SQL}`, shared),
-    db.query<{ id: string; required_count: number; total: number }>(QUESTION_SQL, [...shared, known]),
+  const [metrics, question, results] = await Promise.all([
+    db.query<{ total: number; makeNowCount: number; nearMatchCount: number }>(METRICS_SQL, [...shared, have]),
+    db.query<{ id: string; required_count: number; total: number; entropy: number }>(QUESTION_SQL, [...shared, known]),
     db.query<DiscoveryCard & { required: string[] }>(RESULTS_SQL, [
       ...shared,
-      expand(input.have),
+      have,
       input.mood.time ?? null,
       input.mood.spice ?? null,
       input.mood.heaviness ?? null,
@@ -79,14 +84,30 @@ export async function discover(input: DiscoveryInput): Promise<DiscoveryResponse
     ]),
   ]);
 
-  const candidateCount = Number(total.rows[0]?.count ?? 0);
+  const candidateCount = Number(metrics.rows[0]?.total ?? 0);
+  const questionEntropy = Number(question.rows[0]?.entropy ?? 0);
+  const questionCap = input.asked.length >= 10;
+  const focused = candidateCount <= 10;
+  const lowGain = questionEntropy < 0.18;
+  const continueAsking = !focused && !questionCap && !lowGain && Boolean(question.rows[0]);
   return {
-    question: question.rows[0] ? normalizeIngredient(question.rows[0].id) : null,
+    question: continueAsking && question.rows[0] ? normalizeIngredient(question.rows[0].id) : null,
     questionRequiredCount: Number(question.rows[0]?.required_count ?? 0),
+    questionEntropy,
     candidateCount,
-    results: results.rows.map(row => ({ ...row, missing: [...new Set(row.missing.map(normalizeIngredient))] })),
+    makeNowCount: Number(metrics.rows[0]?.makeNowCount ?? 0),
+    nearMatchCount: Number(metrics.rows[0]?.nearMatchCount ?? 0),
+    results: results.rows.map(row => ({ ...row, title: normalizeRecipeTitle(row.title), missing: [...new Set(row.missing.map(normalizeIngredient))] })),
     cuisines: metadata.cuisines,
     ingredients: metadata.ingredients,
-    continueAsking: candidateCount > 10 && Boolean(question.rows[0]),
+    continueAsking,
+    stopReason: focused ? 'focused' : questionCap ? 'question-cap' : lowGain ? 'low-gain' : undefined,
   };
+}
+
+let bootstrapPromise: Promise<DiscoveryResponse> | null = null;
+export function bootstrapDiscovery() {
+  if (!bootstrapPromise) bootstrapPromise = discover({ have: [], selected: [], haveNot: [], asked: [], cuisine: null, mood: {}, strictMode: false, page: 0, pageSize: 10 })
+    .catch(error => { bootstrapPromise = null; throw error; });
+  return bootstrapPromise;
 }

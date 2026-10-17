@@ -1,5 +1,6 @@
 import { getDatabasePool } from '../../../../lib/db';
 import { canonicalIngredient } from '../../../../lib/ingredients';
+import { normalizeRecipeTitle } from '../../../../lib/text';
 export const runtime='nodejs';
 export async function GET(_request: Request, context: RouteContext<'/api/recipes/[id]'>) {
  try {
@@ -14,7 +15,7 @@ export async function GET(_request: Request, context: RouteContext<'/api/recipes
    const previous = canonical.get(item.id);
    canonical.set(item.id, { id: item.id, name: item.name, isRequired: row.isRequired || previous?.isRequired || false, quantity: previous?.quantity ?? row.quantity });
   }
-  return Response.json({...recipe.rows[0],ingredients:[...canonical.values()]});
+  return Response.json({...recipe.rows[0],title:normalizeRecipeTitle(recipe.rows[0].title),ingredients:[...canonical.values()]});
  } catch (error) {
   console.error('PantryPath recipe detail query failed', JSON.stringify({
    name: error instanceof Error ? error.name : 'UnknownError',

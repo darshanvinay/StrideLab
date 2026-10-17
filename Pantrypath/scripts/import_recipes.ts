@@ -3,6 +3,7 @@ import { createReadStream, promises as fs } from 'node:fs';
 import { resolve } from 'node:path';
 import { Pool, type PoolClient } from 'pg';
 import { canonicalIngredient, normalizeIngredient } from '../lib/ingredients';
+import { normalizeRecipeTitle } from '../lib/text';
 
 type Recipe = { id: string; title: string; required: string[]; optional: string[]; minutes: number; spice: number; heaviness: number; effort: number; tags: string[] };
 type SourceIngredient = { id: string; category: string; isStaple: boolean };
@@ -96,7 +97,7 @@ async function upsertIngredients(client: PoolClient, rows: Ingredient[]) {
 }
 
 async function upsertRecipes(client: PoolClient, rows: Recipe[]) {
-  const query = placeholders(rows.map(item => [item.id, item.title, item.minutes, item.spice, item.heaviness, item.effort, item.tags]), 7);
+  const query = placeholders(rows.map(item => [item.id, normalizeRecipeTitle(item.title), item.minutes, item.spice, item.heaviness, item.effort, item.tags]), 7);
   await client.query(`insert into recipes (id, title, minutes, spice, heaviness, effort, tags) values ${query.sql}
     on conflict (id) do update set title = excluded.title, minutes = excluded.minutes, spice = excluded.spice,
       heaviness = excluded.heaviness, effort = excluded.effort, tags = excluded.tags, updated_at = now()`, query.values);

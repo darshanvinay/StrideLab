@@ -28,6 +28,7 @@ const SEEDS: IngredientSeed[] = [
   { id: 'black_beans', name: 'Black beans', category: 'protein', subgroup: 'Beans & legumes', aliases: ['black bean'], icon: '🫘' },
   { id: 'beans', name: 'Beans', category: 'protein', subgroup: 'Beans & legumes', aliases: ['pinto beans', 'cannellini beans', 'navy beans', 'white beans'], icon: '🫘' },
   { id: 'lentils', name: 'Lentils', category: 'protein', subgroup: 'Beans & legumes', aliases: ['lentil', 'red lentils', 'green lentils'], icon: '🫘' },
+  { id: 'bean_sprout', name: 'Bean sprouts', category: 'vegetable', subgroup: 'Everyday vegetables', aliases: ['bean sprout', 'bean sprouts'], questionLabel: 'bean sprouts', icon: '🌱' },
   { id: 'rice', name: 'Rice', category: 'starch', subgroup: 'Grains', aliases: ['white rice', 'brown rice', 'cooked rice', 'long grain rice', 'basmati rice', 'jasmine rice'], icon: '🍚' },
   { id: 'pasta', name: 'Pasta', category: 'starch', subgroup: 'Pasta & noodles', aliases: ['spaghetti', 'penne', 'macaroni', 'linguine', 'fettuccine'], icon: '🍝' },
   { id: 'noodles', name: 'Noodles', category: 'starch', subgroup: 'Pasta & noodles', aliases: ['egg noodles', 'rice noodles', 'ramen noodles'], icon: '🍜' },
@@ -56,11 +57,22 @@ const SEEDS: IngredientSeed[] = [
   { id: 'green_beans', name: 'Green beans', category: 'vegetable', subgroup: 'Everyday vegetables', aliases: ['green bean', 'string beans'], icon: '🫛' },
   { id: 'peas', name: 'Peas', category: 'vegetable', subgroup: 'Everyday vegetables', aliases: ['green peas', 'frozen peas'], icon: '🫛' },
   { id: 'eggplant', name: 'Eggplant', category: 'vegetable', subgroup: 'Everyday vegetables', aliases: ['aubergine', 'aubergines'], icon: '🍆' },
+  { id: 'red_pepper_flake', name: 'Red pepper flakes', category: 'seasoning', subgroup: 'Spices', aliases: ['red pepper flake', 'red pepper flakes', 'crushed red pepper flakes'], questionLabel: 'red pepper flakes', icon: '🌶️' },
+  { id: 'cumin_seed', name: 'Cumin seeds', category: 'seasoning', subgroup: 'Spices', aliases: ['cumin seed', 'cumin seeds'], questionLabel: 'cumin seeds', icon: '🌿' },
+  { id: 'coarse_black_pepper', name: 'Coarse black pepper', category: 'seasoning', subgroup: 'Spices', aliases: ['coarse black pepper'], icon: '🌿' },
+  { id: 'cracked_black_pepper', name: 'Cracked black pepper', category: 'seasoning', subgroup: 'Spices', aliases: ['cracked black pepper'], icon: '🌿' },
+  { id: 'white_pepper', name: 'White pepper', category: 'seasoning', subgroup: 'Spices', aliases: ['white pepper'], icon: '🌿' },
+  { id: 'lemon_pepper', name: 'Lemon pepper', category: 'seasoning', subgroup: 'Spices', aliases: ['lemon pepper'], icon: '🌿' },
+  { id: 'monterey_jack_pepper_cheese', name: 'Monterey Jack pepper cheese', category: 'dairy', subgroup: 'Cheese', aliases: ['monterey jack pepper cheese'] },
+  { id: 'tomato_juice', name: 'Tomato juice', category: 'pantry', subgroup: 'Juices & purees', aliases: ['tomato juice'] },
+  { id: 'tomato_puree', name: 'Tomato puree', category: 'pantry', subgroup: 'Juices & purees', aliases: ['tomato puree'] },
+  { id: 'mashed_potato', name: 'Mashed potato', category: 'prepared', subgroup: 'Prepared foods', aliases: ['mashed potato', 'mashed potatoes'] },
 ];
 
 const PREP_WORDS = /\b(?:fresh|frozen|canned|cooked|dried|ground|large|small|medium|chopped|minced|diced|sliced|grated|shredded|peeled|crushed|boneless|skinless|lean|low sodium|reduced sodium)\b/g;
 const NON_IDENTITY_SUFFIX = /\b(?:to taste|for garnish|for serving)\b.*$/;
 const GENERIC_EXCLUSIONS = /\b(?:broth|stock|sauce|seasoning|flavor|flavour|bouillon|gravy|soup|vinegar|wine|flour|powder|paste|flake|flakes|oil)\b/;
+export const VEGETABLE_PICKER_DENYLIST = /\b(?:juice|puree|cheese|ground pepper|coarse black pepper|cracked black pepper|white pepper|lemon pepper|mashed potato)\b/i;
 
 function baseIngredientText(raw: string): string {
   return raw.toLowerCase().normalize('NFKD').replace(/[’']/g, '').replace(/[_-]+/g, ' ')
@@ -122,6 +134,13 @@ export function canonicalIngredient(raw: string, fallback?: Partial<Ingredient>)
 
 export function isMainIngredient(ingredient: Ingredient): boolean {
   return ['protein', 'starch', 'vegetable'].includes(ingredient.category) && !GENERIC_EXCLUSIONS.test((ingredient.name ?? ingredient.id).toLowerCase());
+}
+
+export function isPickerIngredient(ingredient: Ingredient, category: 'protein' | 'starch' | 'vegetable'): boolean {
+  const actual = ingredient.category === 'grain' ? 'starch' : ingredient.category;
+  if (actual !== category || ingredient.isStaple || !isMainIngredient({ ...ingredient, category: actual })) return false;
+  const searchable = [ingredient.name ?? ingredient.id.replaceAll('_', ' '), ...(ingredient.aliases ?? [])].join(' ');
+  return category !== 'vegetable' || !VEGETABLE_PICKER_DENYLIST.test(searchable);
 }
 
 export function ingredientSeed(id: string): IngredientSeed | undefined {
