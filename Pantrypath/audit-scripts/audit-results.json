@@ -1,0 +1,936 @@
+{
+  "runs": [
+    {
+      "name": "tired-desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "colorScheme": "dark",
+      "startedAt": "2026-10-17T01:35:43.508Z",
+      "timings": {
+        "landingInteractiveMs": 77,
+        "ctaToCuisineMs": 111,
+        "fullFlowMs": 2064
+      },
+      "observations": [
+        {
+          "resultCardsRendered": 10,
+          "resultTitles": [
+            "Cowboy Candy",
+            "Lazy Mom's Focaccia",
+            "Ex-Mother in Law's Pork Chops With Cream of Mushroom",
+            "Breaded Pork Chops",
+            "Fortune Cookies",
+            "Smothered Pork Chops and Sausage",
+            "Frogs in the Pond",
+            "Ultimate Tempura Batter",
+            "Microwavable Corn On The Cob",
+            "Yoo Hoo Chocolate Drink"
+          ]
+        },
+        {
+          "images": [
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/10/16/98/picLrgDwX.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/10/29/29/picN4puDJ.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/10/52/60/piczwh994.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/10/56/20/picCan6e9.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/11/07/68/picV3WXfn.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/11/34/72/picGClK9C.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/11/56/4/picalRHtl.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/11/96/61/picJ2Xhrx.jpg",
+              "complete": true,
+              "naturalWidth": 312
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/11/97/49/9rE4wDCpRlifUpZiegVZ_image.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/12/46/01/pichvBQmB.jpg",
+              "complete": true,
+              "naturalWidth": 312
+            }
+          ],
+          "brokenImageCount": 0
+        }
+      ],
+      "screenshots": [
+        "tired-desktop-landing-dark.png",
+        "tired-desktop-cuisine-dark.png",
+        "tired-desktop-protein-dark.png",
+        "tired-desktop-starch-dark.png",
+        "tired-desktop-vegetable-dark.png",
+        "tired-desktop-question-1-dark.png",
+        "tired-desktop-results-dark.png"
+      ]
+    },
+    {
+      "name": "fridge-desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "colorScheme": "light",
+      "startedAt": "2026-10-17T01:35:45.764Z",
+      "timings": {
+        "landingInteractiveMs": 66,
+        "ctaToCuisineMs": 104
+      },
+      "observations": [
+        {
+          "stage": "Which proteins do you have?",
+          "chipCount": 17,
+          "duplicates": [],
+          "first20": [
+            "Beans",
+            "Black beans",
+            "Chickpeas",
+            "Kidney beans",
+            "Eggs",
+            "Bacon",
+            "Beef",
+            "Ground beef",
+            "Ground pork",
+            "Chicken",
+            "Chicken breast",
+            "Chicken thigh",
+            "Turkey",
+            "Chicken wing",
+            "Salmon",
+            "Shrimp",
+            "Tuna"
+          ]
+        },
+        {
+          "stage": "Which grains or starches do you have?",
+          "chipCount": 8,
+          "duplicates": [],
+          "first20": [
+            "Couscous",
+            "Oats",
+            "Pasta",
+            "Potatoes",
+            "Quinoa",
+            "Rice",
+            "Sweet potatoes",
+            "Tortillas"
+          ]
+        },
+        {
+          "stage": "Which vegetables do you have?",
+          "chipCount": 26,
+          "duplicates": [],
+          "first20": [
+            "Garlic",
+            "Green onion",
+            "Onion",
+            "Red onion",
+            "Bean sprouts",
+            "Bell peppers",
+            "Carrots",
+            "Corn",
+            "Cucumber",
+            "Eggplant",
+            "Green beans",
+            "Mushrooms",
+            "Peas",
+            "Tomatoes",
+            "Zucchini",
+            "Broccoli",
+            "Cabbage",
+            "Lettuce",
+            "Spinach",
+            "Cherry tomato"
+          ]
+        },
+        {
+          "resultCardsRendered": 10,
+          "resultTitles": [
+            "Breakfast Burritos Filling",
+            "Mesa Grill Blue Corn Muffins (Gluten Free)",
+            "Southwest Meatloaf",
+            "Karens Meatball Casserole",
+            "Skillet Corn Scramble",
+            "Papas Rellenas (Fried Stuffed Potatoes)",
+            "Japanese Meat and Potato Korokke",
+            "Meatballs Mole",
+            "Potato and Bacon Frittata",
+            "Black Bean and Corn Salad"
+          ]
+        },
+        {
+          "images": [
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/23/63/2/picp0fCBX.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/44/37/68/picUJe5qi.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/21/17/2/picOorfRC.jpg",
+              "complete": true,
+              "naturalWidth": 504
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/37/77/65/picvzYsuw.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/39/42/01/picv95JxI.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/14/85/26/picevK1Wr.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/16/46/90/pick7hqe6.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/31/31/65/picAQrDlZ.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/38/77/6/picNO991l.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/52/16/9/picPWS1Z0.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            }
+          ],
+          "brokenImageCount": 5
+        }
+      ],
+      "screenshots": [
+        "fridge-desktop-landing-light.png",
+        "fridge-desktop-cuisine-light.png",
+        "fridge-desktop-protein-light.png",
+        "fridge-desktop-starch-light.png",
+        "fridge-desktop-vegetable-light.png",
+        "fridge-desktop-question-light.png",
+        "fridge-desktop-results-light.png",
+        "fridge-desktop-pantry-light.png"
+      ]
+    },
+    {
+      "name": "picky-tablet",
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
+      "colorScheme": "dark",
+      "startedAt": "2026-10-17T01:35:50.021Z",
+      "timings": {
+        "landingInteractiveMs": 57,
+        "ctaToCuisineMs": 114
+      },
+      "observations": [
+        {
+          "asked": [
+            "Do you have onion?",
+            "Do you have garlic?",
+            "Do you have garam masala?",
+            "Do you have milk?",
+            "Do you have cardamom?",
+            "Do you have lemon juice?"
+          ]
+        },
+        {
+          "resultCardsRendered": 10,
+          "resultTitles": [
+            "Murgh Phalhar Salad - Chicken salad with honey and mint dressing",
+            "Simple Samosa Appetizers #SP5",
+            "Ghee (Usli Ghee)",
+            "Pigeon Pea Paste (Aka Arhar Dal or Toovar Dal)",
+            "How to Prepare Ghee",
+            "Calcutta Style Beef Curry",
+            "Tandoori Spice Blend",
+            "Bombay Popcorn",
+            "Corn and Peas",
+            "Quick and Easy Cinnamon Toast"
+          ]
+        },
+        {
+          "images": [
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/38/26/2/picwaLvYV.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/51/44/96/6cUxB5AzSaeNFs2iK2WB-SamosasReadytoEat.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/48/26/48/AAnpGNsyRyyvafgBqn8B_cq4usli%20ghee.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/48/33/88/picyUfTFj.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/55/43/4/picBdwLe3.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/20/28/60/picS34pY0.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/46/69/88/picqKWVl7.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/39/81/05/picfBPylM.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/15/06/52/picrGTe5c.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/39/94/6/picddm5lU.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            }
+          ],
+          "brokenImageCount": 10
+        }
+      ],
+      "screenshots": [
+        "picky-tablet-landing-dark.png",
+        "picky-tablet-cuisine-dark.png",
+        "picky-tablet-cuisine-spicy-dark.png",
+        "picky-tablet-protein-dark.png",
+        "picky-tablet-starch-dark.png",
+        "picky-tablet-vegetable-dark.png",
+        "picky-tablet-question-1-dark.png",
+        "picky-tablet-question-2-dark.png",
+        "picky-tablet-question-3-dark.png",
+        "picky-tablet-question-4-dark.png",
+        "picky-tablet-question-5-dark.png",
+        "picky-tablet-question-6-dark.png",
+        "picky-tablet-results-dark.png"
+      ]
+    },
+    {
+      "name": "confused-tablet",
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
+      "colorScheme": "light",
+      "startedAt": "2026-10-17T01:35:53.351Z",
+      "timings": {
+        "landingInteractiveMs": 60,
+        "ctaToCuisineMs": 103
+      },
+      "observations": [
+        {
+          "selectionAfterRefresh": [
+            "Bacon"
+          ]
+        },
+        {
+          "urlAfterBrowserBack": "http://localhost:3000/discover?step=cuisine",
+          "headingAfterBrowserBack": "Dinner is closerthan you think."
+        }
+      ],
+      "screenshots": [
+        "confused-tablet-landing-light.png",
+        "confused-tablet-cuisine-light.png",
+        "confused-tablet-back-cuisine-light.png",
+        "confused-tablet-refresh-protein-light.png",
+        "confused-tablet-browser-back-light.png"
+      ]
+    },
+    {
+      "name": "keyboard-desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "colorScheme": "dark",
+      "startedAt": "2026-10-17T01:35:54.712Z",
+      "timings": {},
+      "observations": [
+        {
+          "heading": "Which proteins do you have?",
+          "focusedControl": "None / skip",
+          "focusStyle": {
+            "outline": "color(srgb 0.861647 0.904 0.743059) solid 3px",
+            "outlineWidth": "3px"
+          }
+        },
+        {
+          "heading": "Which grains or starches do you have?",
+          "focusedControl": "None / skip",
+          "focusStyle": {
+            "outline": "color(srgb 0.861647 0.904 0.743059) solid 3px",
+            "outlineWidth": "3px"
+          }
+        },
+        {
+          "heading": "Which vegetables do you have?",
+          "focusedControl": "None / skip",
+          "focusStyle": {
+            "outline": "color(srgb 0.861647 0.904 0.743059) solid 3px",
+            "outlineWidth": "3px"
+          }
+        },
+        {
+          "shortcutQuestions": [
+            "Do you have eggs?",
+            "Do you have eggs?"
+          ],
+          "headingAfterUndo": "Do you have milk?"
+        },
+        {
+          "resultCardsRendered": 10,
+          "resultTitles": [
+            "Galuska for Stew (Dumplings)",
+            "Wakame Omelet",
+            "Not My Mom's Fried Fish",
+            "Danish Aristocrats",
+            "How to Get Your Packaged Brownies Way,way Better!",
+            "Oreo Cookies - the Easy Way",
+            "Cake Mix Cookies",
+            "Surprise Prize Cupcakes",
+            "Cinnamon Chocolate Chip Brownies",
+            "Scrambled Eggs in a Bowl"
+          ]
+        },
+        {
+          "images": [
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/10/91/96/pic6E8Fq8.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/11/04/36/pic3pkZBb.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/12/36/25/picPgzX8j.jpg",
+              "complete": true,
+              "naturalWidth": 498
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/13/23/4/picExkaPd.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/13/28/77/pic4ztBCb.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/14/27/47/picMkq5iy.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/15/55/9/VcxQk7vSLibuOhIJ58oa_cake%20mix%20cookies%203.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/15/61/80/picoPv9JA.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/15/72/50/pic7QJ1yV.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/16/41/43/picbZog86.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            }
+          ],
+          "brokenImageCount": 5
+        }
+      ],
+      "screenshots": [
+        "keyboard-desktop-cuisine-focus-dark.png",
+        "keyboard-desktop-question-shortcuts-dark.png",
+        "keyboard-desktop-results-dark.png"
+      ]
+    },
+    {
+      "name": "mobile-thumb-dark",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "colorScheme": "dark",
+      "startedAt": "2026-10-17T01:35:57.040Z",
+      "timings": {
+        "landingInteractiveMs": 58,
+        "ctaToCuisineMs": 95
+      },
+      "observations": [
+        {
+          "mobileMatchBarBox": {
+            "x": 0,
+            "y": 786,
+            "width": 390,
+            "height": 58
+          }
+        },
+        {
+          "resultCardsRendered": 10,
+          "resultTitles": [
+            "Baked Bacon (Oven Fried Bacon)",
+            "Homemade Fresh Bacon Bits",
+            "Smoked Oysters and Bacon",
+            "Bacon-Wrapped Olives",
+            "Perfect Oven-Cooked Bacon",
+            "Yellow Squash Saute",
+            "Mightyro's Squash",
+            "Chicken Bacon Pie",
+            "Pecan Praline Bacon",
+            "Appenzoller Rosti (Pan-Fried Potatoes With Bacon)"
+          ]
+        },
+        {
+          "images": [
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/18/77/90/pic54QU2Y.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/24/29/66/picskioDA.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/32/23/89/pic7rYa6D.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/42/03/92/picxeTPJ8.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/51/08/49/j5b7ve9MRhWO64kkkKum_SAM_2866.JPG",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/17/60/01/picQIOA8M.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/37/35/60/picPOrNGY.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/13/69/65/picuy7T5J.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/38/93/71/picidBLnJ.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/45/78/23/picm9uZ1H.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            }
+          ],
+          "brokenImageCount": 6
+        },
+        {
+          "viewportWidth": 390,
+          "scrollWidth": 390,
+          "horizontalOverflow": false,
+          "smallTargets": [
+            {
+              "text": "PantryPath home",
+              "width": 159,
+              "height": 37
+            },
+            {
+              "text": "Open Next.js Dev Tools",
+              "width": 32,
+              "height": 32
+            }
+          ]
+        }
+      ],
+      "screenshots": [
+        "mobile-thumb-dark-landing-dark.png",
+        "mobile-thumb-dark-cuisine-dark.png",
+        "mobile-thumb-dark-protein.png",
+        "mobile-thumb-dark-starch.png",
+        "mobile-thumb-dark-vegetable.png",
+        "mobile-thumb-dark-question.png",
+        "mobile-thumb-dark-match-sheet.png",
+        "mobile-thumb-dark-results.png"
+      ]
+    },
+    {
+      "name": "mobile-thumb-light",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "colorScheme": "light",
+      "startedAt": "2026-10-17T01:35:59.125Z",
+      "timings": {
+        "landingInteractiveMs": 59,
+        "ctaToCuisineMs": 88
+      },
+      "observations": [
+        {
+          "mobileMatchBarBox": {
+            "x": 0,
+            "y": 786,
+            "width": 390,
+            "height": 58
+          }
+        },
+        {
+          "resultCardsRendered": 10,
+          "resultTitles": [
+            "Baked Bacon (Oven Fried Bacon)",
+            "Homemade Fresh Bacon Bits",
+            "Smoked Oysters and Bacon",
+            "Bacon-Wrapped Olives",
+            "Perfect Oven-Cooked Bacon",
+            "Yellow Squash Saute",
+            "Mightyro's Squash",
+            "Chicken Bacon Pie",
+            "Pecan Praline Bacon",
+            "Appenzoller Rosti (Pan-Fried Potatoes With Bacon)"
+          ]
+        },
+        {
+          "images": [
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/18/77/90/pic54QU2Y.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/24/29/66/picskioDA.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/32/23/89/pic7rYa6D.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/42/03/92/picxeTPJ8.jpg",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/51/08/49/j5b7ve9MRhWO64kkkKum_SAM_2866.JPG",
+              "complete": true,
+              "naturalWidth": 555
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/17/60/01/picQIOA8M.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/37/35/60/picPOrNGY.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/13/69/65/picuy7T5J.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/38/93/71/picidBLnJ.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            },
+            {
+              "src": "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/45/78/23/picm9uZ1H.jpg",
+              "complete": false,
+              "naturalWidth": 0
+            }
+          ],
+          "brokenImageCount": 5
+        },
+        {
+          "viewportWidth": 390,
+          "scrollWidth": 390,
+          "horizontalOverflow": false,
+          "smallTargets": [
+            {
+              "text": "PantryPath home",
+              "width": 159,
+              "height": 37
+            },
+            {
+              "text": "Open Next.js Dev Tools",
+              "width": 32,
+              "height": 32
+            }
+          ]
+        }
+      ],
+      "screenshots": [
+        "mobile-thumb-light-landing-light.png",
+        "mobile-thumb-light-cuisine-light.png",
+        "mobile-thumb-light-protein.png",
+        "mobile-thumb-light-starch.png",
+        "mobile-thumb-light-vegetable.png",
+        "mobile-thumb-light-question.png",
+        "mobile-thumb-light-match-sheet.png",
+        "mobile-thumb-light-results.png"
+      ]
+    },
+    {
+      "name": "slow3g-mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "colorScheme": "dark",
+      "startedAt": "2026-10-17T01:36:02.409Z",
+      "timings": {
+        "slow3gDiscoverInteractiveMs": 1655
+      },
+      "observations": [],
+      "screenshots": [
+        "slow3g-mobile-cuisine-dark.png"
+      ]
+    },
+    {
+      "name": "dev-overlay",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "colorScheme": "dark",
+      "startedAt": "2026-10-17T01:36:04.190Z",
+      "timings": {},
+      "observations": [],
+      "screenshots": [
+        "dev-overlay-desktop-dark.png"
+      ]
+    }
+  ],
+  "consoleErrors": [
+    {
+      "run": "tired-desktop",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "requestFailures": [
+    {
+      "run": "fridge-desktop",
+      "url": "http://localhost:3000/api/discover",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "run": "fridge-desktop",
+      "url": "http://localhost:3000/api/discover",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "run": "fridge-desktop",
+      "url": "http://localhost:3000/api/discover",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "run": "picky-tablet",
+      "url": "http://localhost:3000/api/discover",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "run": "confused-tablet",
+      "url": "http://localhost:3000/api/discover",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "run": "mobile-thumb-light",
+      "url": "http://localhost:3000/api/discover",
+      "failure": "net::ERR_ABORTED"
+    }
+  ],
+  "responses": [
+    {
+      "run": "tired-desktop",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "tired-desktop",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "fridge-desktop",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "fridge-desktop",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "picky-tablet",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "picky-tablet",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "picky-tablet",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "picky-tablet",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "picky-tablet",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "picky-tablet",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "picky-tablet",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "confused-tablet",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "keyboard-desktop",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "keyboard-desktop",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "keyboard-desktop",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "mobile-thumb-dark",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "mobile-thumb-dark",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "mobile-thumb-light",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "mobile-thumb-light",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    },
+    {
+      "run": "dev-overlay",
+      "url": "http://localhost:3000/api/discover",
+      "status": 200
+    }
+  ],
+  "overlay": {
+    "portalText": [
+      ""
+    ],
+    "opened": true,
+    "bodyTextAfterOpen": "Skip to pantry finder\nPantry\nPath\n.\nA little less waste. A little more dinner.\n\nYOUR PANTRY. YOUR POSSIBILITIES.\n\nDinner is closer\nthan you think.\n\nStart with what you have. We’ll help you find what to make.\n\n1\nCUISINE\n2\nPROTEIN\n3\nSTARCHES\n4\nVEGETABLE\n5\nQUESTIONS\n6\nRESULTS\n01\nSET THE TABLE\n\nA LITTLE DIRECTION\n\nWhat are you craving today?\n\nChoose a cuisine from the recipe collection, or keep your options open.\n\nAnything\nAfrican\nAsian\nCaribbean\nChinese\nGreek\nIndian\nInternational\nJapanese\nKorean\nMexican\nSpanish\nThai\nVietnamese\nContinue to proteins\nWhat’s the mood?\nOptional, influences ranking\nLight\nHearty\nSpicy\nQuick\nLow-effort\nOnly use what I picked\n\nExclude recipes that require other main ingredients in the categories you selected. Staples still count as available.\n\nOff\nLIVE MATCHES\nTotal matches\n10,000\nCan make now\n131\nNeed 1–2 items\n2,026\n\nPantry picks improve ranking. “No” answers narrow matches.\n\nCowboy Candy\n\nYou have 2 of 2 ingredients\n\nView recipe\nLazy Mom's Focaccia\n\nYou have 4 of 4 ingredients\n\nView recipe\nEx-Mother in Law's Pork Chops With Cream of Mushroom\n\nYou have 1 of 1 ingredients\n\nView recipe\nView all matches\nMy pantry\n0\nGood food. Less guesswork.\nMade for the ingredients you already have."
+  }
+}
