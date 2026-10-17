@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+repo_root="$(git rev-parse --show-toplevel)"
+if [ -f "$repo_root/Pantrypath/scripts/check-secrets.mjs" ]; then
+  project_root="$repo_root/Pantrypath"
+else
+  project_root="$repo_root"
+fi
+
+node "$project_root/scripts/check-secrets.mjs" --staged

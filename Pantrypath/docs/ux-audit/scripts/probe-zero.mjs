@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const browser = await chromium.launch({ headless: true, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 const context = await browser.newContext({ viewport: { width: 820, height: 1180 } });
+const auditRoot = path.resolve(import.meta.dirname, '..');
 const page = await context.newPage();
 await page.goto('http://localhost:3000/discover');
 await page.getByRole('heading', { name: 'What are you craving today?' }).waitFor();
@@ -26,7 +27,7 @@ const show = page.getByRole('button', { name: /Show me what|View recipe results/
 if (await show.count()) await show.click();
 await page.getByRole('heading', { name: 'Recipes for your pantry' }).waitFor();
 const output = { steps, finished, finalCount: await page.locator('.results-toolbar').textContent(), cards: await page.locator('.recipe-grid-card').count(), relaxControl: await page.getByRole('button', { name: /Reconsider/ }).count() > 0 };
-await page.screenshot({ path: path.join(path.resolve(import.meta.dirname, '..'), 'audit-screenshots', 'picky-tablet-no-until-stop.png'), fullPage: true, animations: 'disabled' });
-await fs.writeFile('audit-scripts/zero-results.json', JSON.stringify(output, null, 2));
+await page.screenshot({ path: path.join(auditRoot, 'screenshots', 'picky-tablet-no-until-stop.png'), fullPage: true, animations: 'disabled' });
+await fs.writeFile(path.join(auditRoot, 'scripts', 'zero-results.json'), JSON.stringify(output, null, 2));
 console.log(JSON.stringify(output, null, 2));
 await browser.close();

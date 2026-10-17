@@ -74,7 +74,7 @@ for (const persona of personas) for (const [viewportName, viewport] of viewports
     }
 
     const filename = `recheck-${persona}-${viewportName}-${theme}.png`;
-    await page.screenshot({ path: path.join(ROOT, 'audit-screenshots', filename), fullPage: false, animations: 'disabled' });
+    await page.screenshot({ path: path.join(ROOT, 'screenshots', filename), fullPage: false, animations: 'disabled' });
     results.push({ persona, viewport: viewportName, theme, ok: true, elapsedMs: Math.round(performance.now() - started), url: page.url(), cards: await page.locator('.recipe-grid-card').count(), horizontalOverflow: await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), screenshot: filename, consoleErrors });
   } catch (error) {
     results.push({ persona, viewport: viewportName, theme, ok: false, elapsedMs: Math.round(performance.now() - started), error: error instanceof Error ? error.message : String(error), consoleErrors });
@@ -84,5 +84,5 @@ for (const persona of personas) for (const [viewportName, viewport] of viewports
 }
 
 await browser.close();
-await fs.writeFile(path.join(ROOT, 'audit-scripts', 'recheck-matrix.json'), `${JSON.stringify(results, null, 2)}\n`);
+await fs.writeFile(path.join(ROOT, 'scripts', 'recheck-matrix.json'), `${JSON.stringify(results, null, 2)}\n`);
 console.log(JSON.stringify({ runs: results.length, passed: results.filter(result => result.ok).length, failed: results.filter(result => !result.ok) }, null, 2));

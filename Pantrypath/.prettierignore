@@ -1,0 +1,11 @@
+.next/
+build/
+coverage/
+data/*.json
+docs/ux-audit/screenshots/
+docs/ux-audit/scripts/*.json
+node_modules/
+out/
+package-lock.json
+playwright-report/
+test-results/

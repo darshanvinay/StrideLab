@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
+import path from 'node:path';
 
 const browser = await chromium.launch({ headless: true, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -22,6 +23,6 @@ const afterShiftTab = await page.evaluate(() => ({ tag: document.activeElement?.
 await page.keyboard.press('Escape');
 const afterClose = await page.evaluate(() => ({ tag: document.activeElement?.tagName, text: document.activeElement?.textContent?.trim() }));
 const result = { before, afterOpen, afterTab, afterShiftTab, afterClose };
-await fs.writeFile('audit-scripts/dialog-results.json', JSON.stringify(result, null, 2));
+await fs.writeFile(path.join(import.meta.dirname, 'dialog-results.json'), JSON.stringify(result, null, 2));
 console.log(JSON.stringify(result, null, 2));
 await browser.close();

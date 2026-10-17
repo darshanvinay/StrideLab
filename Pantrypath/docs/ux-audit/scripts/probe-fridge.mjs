@@ -52,8 +52,8 @@ const output = {
   observations,
   topResults: latest.results.slice(0, 10).map(recipe => ({ title: recipe.title, ownedCount: recipe.ownedCount, requiredCount: recipe.requiredCount, missing: recipe.missing.length, pantryScore: recipe.pantryScore })),
 };
-await page.screenshot({ path: path.join(ROOT, 'audit-screenshots', 'recheck-fridge-27-results-light.png'), fullPage: true, animations: 'disabled' });
-await fs.writeFile(path.join(ROOT, 'audit-scripts', 'fridge-recheck.json'), `${JSON.stringify(output, null, 2)}\n`);
+await page.screenshot({ path: path.join(ROOT, 'screenshots', 'recheck-fridge-27-results-light.png'), fullPage: true, animations: 'disabled' });
+await fs.writeFile(path.join(ROOT, 'scripts', 'fridge-recheck.json'), `${JSON.stringify(output, null, 2)}\n`);
 console.log(JSON.stringify({ selections: output.selections, everySelectionHadFeedback: output.everySelectionHadFeedback, first: output.topResults.slice(0, 5), finalMetrics: observations.at(-1)?.after }, null, 2));
 await context.close();
 await browser.close();

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, CookingPot, Leaf, LoaderCircle, Plus, RotateCcw, Search, SkipForward, Sparkles, Sprout, Undo2, X } from 'lucide-react';
 import type { DiscoveryCard, DiscoveryInput, DiscoveryResponse } from '../lib/discovery';
 import { ingredientProgress, matchDelta } from '../lib/discovery-feedback';
@@ -78,6 +79,7 @@ export default function PantryPathDatabase({ initialData, initialKey }: { initia
 
   // Storage is browser-only, so restoration intentionally happens after hydration.
   // oxlint-disable-next-line react/set-state-in-effect
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { try { const saved = sessionStorage.getItem(STORAGE_KEY); const restoredState = saved ? { ...initialState, ...JSON.parse(saved) } : initialState; const requested = new URLSearchParams(location.search).get('step') as Stage | null; dispatch({ type: 'restore', state: requested && STAGE_ORDER.includes(requested) ? { ...restoredState, stage: requested, maxStage: Math.max(restoredState.maxStage, STAGE_ORDER.indexOf(requested)) } : restoredState }); } catch { /* A malformed session starts clean. */ } setRestored(true); }, []);
   useEffect(() => { if (restored) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(flow)); }, [flow, restored]);
   const input = useMemo<DiscoveryInput>(() => ({ have: flow.have, selected: flow.selected, haveNot: flow.haveNot, asked: flow.asked, cuisine: flow.cuisine, mood: flow.mood, strictMode: flow.strictMode, page: flow.page, pageSize: flow.pageSize }), [flow]);
@@ -89,6 +91,7 @@ export default function PantryPathDatabase({ initialData, initialKey }: { initia
 
   // The settled request unlocks the next question after its answer reaches the API.
   // oxlint-disable-next-line react/set-state-in-effect
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (pendingQuestion && settledKey === requestKey) { pendingRef.current = null; setPendingQuestion(null); } }, [pendingQuestion, requestKey, settledKey]);
   const commitAnswer = useCallback((value: Answer) => { const id = data?.question; if (!id || pendingRef.current || loading || error || !dataCurrent || flow.asked.includes(id)) return false; pendingRef.current = id; setPendingQuestion(id); dispatch({ type: 'answer', id, answer: value }); return true; }, [data?.question, dataCurrent, error, flow.asked, loading]);
   const answer = useCallback((value: Answer) => { if (commitAnswer(value)) return; if (!error && answerQueue.current.length < 2) { answerQueue.current.push(value); setQueuedAnswers(answerQueue.current.length); } }, [commitAnswer, error]);
@@ -110,10 +113,10 @@ export default function PantryPathDatabase({ initialData, initialKey }: { initia
   const goBack = () => changeStage(STAGE_ORDER[Math.max(0, stageIndex - 1)]), goResults = () => changeStage('results');
 
   return <div className="app-shell" ref={appShellRef}><a className="skip-link" href="#main">Skip to pantry finder</a>
-    <header className="site-header"><a className="brand" href="/" aria-label="PantryPath home"><span className="brand-mark"><Sprout size={23} /></span>Pantry<span>Path</span><span className="brand-dot">.</span></a><div className="header-right"><span className="header-note">A little less waste. A little more dinner.</span><ThemeToggle /></div></header>
+    <header className="site-header"><Link className="brand" href="/" aria-label="PantryPath home"><span className="brand-mark"><Sprout size={23} /></span>Pantry<span>Path</span><span className="brand-dot">.</span></Link><div className="header-right"><span className="header-note">A little less waste. A little more dinner.</span><ThemeToggle /></div></header>
     <main id="main"><section className={`intro ${flow.stage !== 'cuisine' ? 'compact' : ''}`}><div><p className="eyebrow"><span className="status-dot" /> YOUR PANTRY. YOUR POSSIBILITIES.</p><h1>Dinner is closer<br />than <em>you think.</em></h1><p className="intro-copy">Start with what you have. We’ll help you find what to make.</p></div></section>
       <div className="mobile-progress" aria-label={`Step ${stageIndex + 1} of 6: ${flow.stage}`}><span>Step {stageIndex + 1} of 6 · {flow.stage === 'starch' ? 'Starches' : flow.stage === 'adaptive' ? 'Questions' : fallbackLabel(flow.stage)}</span><span className="mobile-progress-track"><span style={{ width: `${((stageIndex + 1) / STAGE_ORDER.length) * 100}%` }} /></span></div>
-      <nav className="discovery-progress" aria-label="Discovery progress"><ol>{STAGE_ORDER.map((item, index) => <li key={item} className={index === stageIndex ? 'current' : index <= flow.maxStage ? 'complete' : ''} aria-current={index === stageIndex ? 'step' : undefined} aria-disabled={index > flow.maxStage}>{index <= flow.maxStage && index !== stageIndex ? <button onClick={() => changeStage(item)} aria-label={`Return to ${item}`}><Check size={12} /></button> : <span>{index + 1}</span>}<span className="step-label">{item === 'starch' ? 'Starches' : item === 'adaptive' ? 'Questions' : fallbackLabel(item)}</span></li>)}</ol></nav>
+      <nav className="discovery-progress" aria-label="Discovery progress"><ol>{STAGE_ORDER.map((item, index) => <li key={item} className={index === stageIndex ? 'current' : index <= flow.maxStage ? 'complete' : ''} aria-current={index === stageIndex ? 'step' : undefined}>{index <= flow.maxStage && index !== stageIndex ? <button onClick={() => changeStage(item)} aria-label={`Return to ${item}`}><Check size={12} /></button> : <span>{index + 1}</span>}<span className="step-label">{item === 'starch' ? 'Starches' : item === 'adaptive' ? 'Questions' : fallbackLabel(item)}</span></li>)}</ol></nav>
       {error && <ErrorNotice stale={Boolean(data)} onRetry={retry} />}
       {!data && loading ? <section className="loading-state" aria-live="polite"><LoaderCircle className="spinner" /><h2>Setting the table…</h2><p>Loading cuisines and pantry choices.</p></section> : !data ? <section className="loading-state"><CookingPot /><h2>We couldn’t set the table.</h2><button className="secondary-button" onClick={retry}>Try again</button></section> : flow.stage === 'results' ? <ResultsView data={data} flow={flow} loading={loading} dispatch={dispatch} openRecipe={openRecipe} onEdit={() => changeStage('vegetable')} onRestart={() => { dispatch({ type: 'restart' }); changeStage('cuisine', 'replace'); }} /> :
       <div className="guided-workspace"><div className="mobile-mood-strip"><MoodPicker mood={flow.mood} onToggle={(dimension, value) => dispatch({ type: 'mood', dimension, value })} /></div><section className="finder-column"><div className="flow-label"><span className="mini-number">{String(stageIndex + 1).padStart(2, '0')}</span><span>{flow.stage === 'cuisine' ? 'SET THE TABLE' : flow.stage === 'adaptive' ? 'LET’S NARROW IT DOWN' : 'A QUICK PANTRY CHECK'}</span><span className="flow-line" /></div><div className="finder-card">

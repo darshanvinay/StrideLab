@@ -1,8 +1,26 @@
+# Dependencies and build output
 node_modules/
-__pycache__/
-*.pyc
 .next/
 out/
-*.tsbuildinfo
-.env*
+build/
+coverage/
+.vercel/
+playwright-report/
+test-results/
+
+# Local environment and credentials
+.env
+.env.*
 !.env.example
+*.pem
+*.key
+
+# Logs, caches, and editor files
+*.log
+*.tsbuildinfo
+__pycache__/
+*.pyc
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/settings.json

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowLeft, ArrowRight, Check, ChefHat, ChevronRight, Clock3, CookingPot,
   Egg, Flame, Leaf, Moon, Plus, RotateCcw, SkipForward, Sparkles, Sprout,
@@ -191,7 +192,7 @@ export default function PantryPath() {
   return <div className="app-shell">
     <a className="skip-link" href="#main">Skip to pantry finder</a>
     <header className="site-header">
-      <a className="brand" href="/" aria-label="PantryPath home"><span className="brand-mark"><Sprout size={23} strokeWidth={1.8} /></span>Pantry<span>Path</span><span className="brand-dot">.</span></a>
+      <Link className="brand" href="/" aria-label="PantryPath home"><span className="brand-mark"><Sprout size={23} strokeWidth={1.8} /></span>Pantry<span>Path</span><span className="brand-dot">.</span></Link>
       <div className="header-right"><span className="header-note">A little less waste. A little more dinner.</span>
         <button className="icon-button" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
           {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}

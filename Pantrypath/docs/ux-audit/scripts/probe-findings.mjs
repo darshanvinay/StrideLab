@@ -3,8 +3,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const SHOTS = path.join(ROOT, 'audit-screenshots');
-const OUT = path.join(ROOT, 'audit-scripts', 'probe-results.json');
+const SHOTS = path.join(ROOT, 'screenshots');
+const OUT = path.join(ROOT, 'scripts', 'probe-results.json');
 const browser = await chromium.launch({ headless: true, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
 const page = await context.newPage();

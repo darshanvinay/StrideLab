@@ -3,8 +3,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const SHOTS = path.join(ROOT, 'audit-screenshots');
-const RESULTS = path.join(ROOT, 'audit-scripts', 'audit-results.json');
+const SHOTS = path.join(ROOT, 'screenshots');
+const RESULTS = path.join(ROOT, 'scripts', 'audit-results.json');
 const BASE = 'http://localhost:3000';
 const chromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
