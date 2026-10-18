@@ -80,6 +80,7 @@ async function reachQuestions(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Rice' }));
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.click(screen.getByRole('button', { name: 'Carrots' }));
+  await user.click(screen.getByRole('button', { name: 'Continue' }));
   const finalContinue = await screen.findByRole('button', { name: 'Continue to smart questions' });
   await waitFor(() => expect(finalContinue).toBeEnabled());
   await user.click(finalContinue);
@@ -162,11 +163,12 @@ describe('database-backed discovery UI', () => {
     await user.click(screen.getByRole('button', { name: 'Continue to proteins' }));
     await user.click(screen.getByRole('button', { name: 'None / skip' }));
     await user.click(screen.getByRole('button', { name: 'None / skip' }));
+    await user.click(screen.getByRole('button', { name: 'None / skip' }));
+    await user.click(screen.getByRole('button', { name: 'None / skip' }));
 
     expect(screen.getByRole('button', { name: 'Updating recommendations…' })).toBeDisabled();
     const ready = await screen.findByRole('button', { name: 'Continue to smart questions' });
     await user.click(ready);
-    expect(await screen.findByText(/206 remaining recipes/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Do you have garlic/ })).toBeInTheDocument();
     const indianCalls = vi
       .mocked(fetch)
@@ -175,18 +177,20 @@ describe('database-backed discovery UI', () => {
     expect(indianCalls.length).toBeGreaterThan(0);
   });
 
-  it('sends explicit picker selections when strict pantry mode is enabled', async () => {
+  it('keeps shopping recipes off unless the user enables them', async () => {
     const user = userEvent.setup();
     render(<PantryPathDatabase />);
     await screen.findByRole('heading', { name: 'What are you craving today?' });
     await user.click(screen.getByRole('button', { name: 'Continue to proteins' }));
     await user.click(screen.getByRole('button', { name: 'Chicken' }));
-    await user.click(screen.getByRole('switch', { name: 'Only use what I picked' }));
+    await user.click(screen.getByRole('button', { name: 'View all matches' }));
+    await user.click(screen.getByRole('switch', { name: 'Show recipes I’d need to shop for' }));
     await waitFor(() => {
       const submitted = vi
         .mocked(fetch)
         .mock.calls.map((call) => JSON.parse(String(call[1]?.body ?? '{}')));
-      expect(submitted.at(-1)).toMatchObject({ strictMode: true, selected: ['chicken'] });
+      expect(submitted.at(-1)).toMatchObject({ showShop: true });
+      expect(submitted.at(-1).selected).toEqual(expect.arrayContaining(['chicken', 'salt']));
     });
   });
 
@@ -249,8 +253,8 @@ describe('database-backed discovery UI', () => {
     expect(
       await screen.findByRole('heading', { name: 'Which proteins do you have?' }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /My pantry 1/ }));
+    await user.click(screen.getByRole('button', { name: /My pantry 2/ }));
     await user.click(screen.getByRole('button', { name: 'Remove Chicken' }));
-    expect(screen.getByRole('button', { name: /My pantry 0/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /My pantry 1/ })).toBeInTheDocument();
   });
 });

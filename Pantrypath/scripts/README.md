@@ -99,9 +99,10 @@ npm run build
 
 `build_food_recipes.py` streams the 700 MB CSV, selects a deterministic
 200,000-record image-backed candidate pool, runs the existing ingredient
-cleaner, reserves space for every recognized cuisine, and writes a 10,000-recipe static catalog to `data/`. These committed
-or CI-generated JSON files are what Next.js bundles at deploy time; the live
-site never downloads the dataset or contacts Hugging Face.
+cleaner, reserves space for every recognized cuisine, and writes a 10,000-recipe
+import snapshot to `data/`. The importer loads that snapshot into PostgreSQL;
+the deployed browser receives only bounded Route Handler responses and never
+contacts Hugging Face.
 
 Before a PostgreSQL catalog import, apply all files in `supabase/migrations/`
 in filename order. The importer canonicalizes legacy kebab-case ingredient IDs,

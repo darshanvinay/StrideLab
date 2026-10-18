@@ -1,10 +1,10 @@
 # PantryPath core
 
 `types.ts` defines the app's ingredient, recipe, substitution, and state shapes.
-`recipes.ts` exports pure `getViable`, `score`, `nextQuestion`, and `oneAway` functions.
-Default exports use the bundled ingredient and substitution JSON catalogs.
-`createRecipeEngine(ingredients, substitutions)` binds a different catalog without
-changing module globals; useful for tests and alternate datasets.
+`recipes.ts` exports pure `getViable`, `score`, `nextQuestion`, and `oneAway`
+behavior through `createRecipeEngine(ingredients, substitutions)`. The module
+does not import bundled data or framework code, so tests, simulations, and
+alternate catalogs can provide their own inputs without changing module globals.
 
 - `getViable(recipes, state)` returns recipes with no required ingredient in `haveNot`.
   Keep `have` and `haveNot` disjoint; never place assumed staples in `haveNot`.

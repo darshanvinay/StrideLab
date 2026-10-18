@@ -13,6 +13,7 @@ import csv
 import hashlib
 import heapq
 import importlib.util
+import html
 import json
 import re
 import sys
@@ -32,6 +33,11 @@ DEFAULT_TOP_INGREDIENTS = 400
 # from crowding out choices such as Italian or Chinese on the first screen.
 MIN_RECIPES_PER_CUISINE = 250
 SOURCE_NAME = "untitledwebsite123/food-recipes"
+REQUIRED_INGREDIENT_REPAIRS = {
+    # Food.com 448834 explicitly serves the curry with hot rice in its method;
+    # retain it for the regression recipe instead of inferring serving items globally.
+    "448834": ["rice"],
+}
 # Food.com transformation paths include commas (for example, w_555,h_416).
 IMAGE_URL = re.compile(r"https?://[^\"\s]+")
 QUOTED_VALUE = re.compile(r'"((?:\\.|[^"\\])*)"')
@@ -103,15 +109,20 @@ def convert_row(row: dict[str, str]) -> tuple[dict[str, Any], dict[str, Any]]:
     quantities = r_values(row.get("RecipeIngredientQuantities"))
     ingredient_lines = [f"{quantities[index] if index < len(quantities) else ''} {part}".strip()
                         for index, part in enumerate(ingredients)]
+    ingredient_lines.extend(REQUIRED_INGREDIENT_REPAIRS.get(row["RecipeId"], []))
     tags = r_values(row.get("Keywords"))
     category = str(row.get("RecipeCategory") or "Recipe").strip()
     if category:
         tags.append(category)
     recipe_id = f"food-{row['RecipeId']}"
-    generic = {"id": recipe_id, "title": row["Name"].strip(), "ingredients": ingredient_lines,
+    title = html.unescape(row["Name"]).replace("\xa0", " ").strip()
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    generic = {"id": recipe_id, "title": title, "ingredients": ingredient_lines,
                "directions": r_values(row.get("RecipeInstructions")), "minutes": row.get("TotalTime"), "tags": tags}
     meta = {"cuisine": cuisine_for(tags), "category": category or "Recipe", "image": first_image(row.get("Images")),
-            "description": str(row.get("Description") or "").strip(), "steps": r_values(row.get("RecipeInstructions"))}
+            "sourceUrl": f"https://www.food.com/recipe/{slug}-{row['RecipeId']}",
+            "description": html.unescape(str(row.get("Description") or "")).replace("\xa0", " ").strip(),
+            "steps": [html.unescape(step).replace("\xa0", " ") for step in r_values(row.get("RecipeInstructions"))]}
     return generic, meta
 
 

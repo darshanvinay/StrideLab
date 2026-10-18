@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import ast
 import csv
+import html
 import json
 import random
 import re
@@ -24,7 +25,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SYNONYMS = Path(__file__).with_name("synonyms.json")
 DEFAULT_OUTPUT_DIR = ROOT / "data"
 TOP_INGREDIENT_COUNT = 400
-FIRST_REQUIRED_COUNT = 8
 REPORT_SAMPLE_COUNT = 10
 REPORT_RANDOM_SEED = 42
 DEFAULT_MINUTES = 30
@@ -60,7 +60,8 @@ PREP_WORDS = {"minced", "chopped", "diced", "sliced", "fresh", "freshly",
               "grated", "shredded", "peeled", "crushed", "trimmed", "washed",
               "rinsed", "drained", "divided", "softened", "melted", "beaten",
               "boneless", "skinless", "seeded", "deseeded", "cored", "cubed",
-              "heaped", "heaping", "level", "about", "approximately"}
+              "heaped", "heaping", "level", "about", "approximately",
+              "headless", "shelled"}
 PREP_PHRASES = ("at room temperature", "room temperature", "cut into pieces",
                 "cut into cubes", "cut into chunks")
 # Keep identity-bearing words such as dried, ground, canned, and cooked.
@@ -116,7 +117,7 @@ def string_list(value: Any) -> list[str]:
     if isinstance(value, list):
         if not all(isinstance(item, str) for item in value):
             raise ValueError("Expected a list of strings")
-        return [item.strip() for item in value if present(item)]
+        return [html.unescape(item).replace("\xa0", " ").strip() for item in value if present(item)]
     if not present(value):
         return []
     if not isinstance(value, str):
@@ -173,7 +174,7 @@ def adapt_row(row: dict) -> RawRecipe:
     # A source ID is optional; retain it when supplied so metadata can reliably
     # join to recipes with duplicate titles.
     source_id = row.get("id")
-    return RawRecipe(title.strip(), ingredients, steps, parse_minutes(first(row, MINUTE_FIELDS)), tags,
+    return RawRecipe(html.unescape(title).replace("\xa0", " ").strip(), ingredients, steps, parse_minutes(first(row, MINUTE_FIELDS)), tags,
                      str(source_id).strip() if present(source_id) else None)
 
 
@@ -267,12 +268,13 @@ def clean_recipes(rows: list[dict], synonyms: dict[str, str], top_count: int = T
             raw = adapt_row(row)
             names: dict[str, bool] = {}
             title = canonical_name(raw.title, synonyms)
-            for index, line in enumerate(raw.ingredients):
+            for line in raw.ingredients:
                 name = canonical_name(line, synonyms)
                 if not name:
                     raise ValueError("Ingredient became empty after cleaning")
                 optional = any(re.search(pattern, line.lower()) for pattern in OPTIONAL_PATTERNS)
-                required = not optional and (index < FIRST_REQUIRED_COUNT or title_mentions(title, name, synonyms))
+                # Every source ingredient blocks eligibility unless the source explicitly marks it optional.
+                required = not optional
                 # If repeated, one required occurrence makes the ingredient required.
                 names[name] = names.get(name, False) or required
             if not names or not any(names.values()):
@@ -306,8 +308,10 @@ def clean_recipes(rows: list[dict], synonyms: dict[str, str], top_count: int = T
         if recipe_id in emitted_ids:
             recipe_id = f"{recipe_id}-{len(recipes) + 1:06d}"
         emitted_ids.add(recipe_id)
+        core = [ingredient_id(name) for name, needed in names.items()
+                if needed and title_mentions(title, name, synonyms)]
         recipes.append({"id": recipe_id, "title": raw.title,
-                        "required": required, "optional": optional, "minutes": minutes,
+                        "required": required, "optional": optional, "core": core, "minutes": minutes,
                         "spice": score_level(spice, SPICE_THRESHOLDS),
                         "heaviness": score_level(heaviness, HEAVINESS_THRESHOLDS),
                         "effort": score_level(effort, EFFORT_THRESHOLDS),

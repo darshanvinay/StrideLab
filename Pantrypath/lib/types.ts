@@ -14,13 +14,21 @@ export type Recipe = {
   title: string;
   required: string[];
   optional: string[];
+  core?: string[];
   minutes: number;
   spice: 0 | 1 | 2 | 3;
   heaviness: 0 | 1 | 2 | 3;
   effort: 0 | 1 | 2 | 3;
   tags: string[];
 };
-export type Substitution = { from: string; to: string[]; note?: string };
+export type SubstitutionQuality = 'great' | 'good' | 'changes the dish';
+export type Substitution = {
+  from: string;
+  to: string[];
+  ratio?: string;
+  quality?: SubstitutionQuality;
+  note?: string;
+};
 export type State = {
   have: Set<string>;
   haveNot: Set<string>;

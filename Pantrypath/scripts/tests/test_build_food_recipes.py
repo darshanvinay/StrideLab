@@ -42,6 +42,30 @@ class FoodRecipeBuilderTests(unittest.TestCase):
         self.assertEqual(metadata["food-1"]["cuisine"], "Indian")
         self.assertEqual(metadata["food-1"]["image"], "https://images.test/one.jpg")
         self.assertEqual(metadata["food-1"]["steps"], ["Cook eggs.", "Serve."])
+        self.assertEqual(metadata["food-1"]["sourceUrl"], "https://www.food.com/recipe/fast-indian-eggs-1")
+
+    def test_decodes_entities_and_repairs_prawn_curry(self):
+        row = {
+            "RecipeId": "448834", "Name": "Prawn Curry &amp; Rice", "Images": 'c("https://images.test/prawn.jpg")',
+            "RecipeIngredientParts": 'c("green prawns", "onion")',
+            "RecipeIngredientQuantities": 'c("1 lb", "1")',
+            "RecipeInstructions": 'c("Cook &amp; serve&#39;.")', "TotalTime": "PT20M",
+            "Keywords": 'c("Indian")', "RecipeCategory": "Curries",
+            "Description": "Delicious&hellip;&nbsp;really",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "recipes.csv"
+            with source.open("w", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=row.keys())
+                writer.writeheader(); writer.writerow(row)
+            builder.build_catalog(source, root / "data", catalog_size=1, candidate_size=1, top_ingredients=20)
+            recipe = json.loads((root / "data" / "recipes.json").read_text())[0]
+            metadata = json.loads((root / "data" / "recipe-meta.json").read_text())["food-448834"]
+        self.assertIn("shrimp", recipe["required"])
+        self.assertIn("rice", recipe["required"])
+        self.assertEqual(metadata["description"], "Delicious… really")
+        self.assertEqual(metadata["steps"], ["Cook & serve'."])
 
     def test_r_vectors_and_cuisine_defaults(self):
         self.assertEqual(builder.r_values('c("one", "two")'), ["one", "two"])

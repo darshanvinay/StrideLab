@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a reproducible PantryPath problem
+title: '[Bug]: '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please omit credentials, database URLs, and private data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open…\n2. Select…\n3. See…"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: Safari 18 on iPhone 15, or Chrome 130 on macOS
+  - type: textarea
+    id: details
+    attributes:
+      label: Additional context
+      description: Add screenshots or sanitized console output if useful.

@@ -42,7 +42,7 @@ type RecipeMeta = {
 };
 const RECIPE_META = recipeMetaData as Record<string, RecipeMeta>;
 const STAPLES = new Set(ingredientData.filter((i) => i.isStaple).map((i) => i.id));
-const ENGINE = createRecipeEngine(ingredientData, substitutionData);
+const ENGINE = createRecipeEngine(ingredientData, substitutionData as Substitution[]);
 const STRONG_CANDIDATE_LIMIT = 5;
 const QUICK_MINUTES = 30;
 const label = (id: string) => id.replaceAll('-', ' ').replace(/^./, (c) => c.toUpperCase());

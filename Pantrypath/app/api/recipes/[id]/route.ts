@@ -7,7 +7,8 @@ export async function GET(_request: Request, context: RouteContext<'/api/recipes
     const { id } = await context.params;
     const db = getDatabasePool();
     const recipe = await db.query(
-      `select id,title,minutes,spice,heaviness,effort,cuisine,category,image_url image,description,instructions,tags from recipes where id=$1::text`,
+      `select id,title,minutes,spice,heaviness,effort,cuisine,category,image_url image,
+        source_url as "sourceUrl",description,instructions,tags from recipes where id=$1::text and is_valid`,
       [id],
     );
     if (!recipe.rows[0])
@@ -20,8 +21,11 @@ export async function GET(_request: Request, context: RouteContext<'/api/recipes
       name: string;
       isRequired: boolean;
       quantity?: string;
+      isCore: boolean;
     }>(
-      `select i.id,i.name,ri.is_required as "isRequired",ri.original_quantity as quantity from recipe_ingredients ri join ingredients i on i.id=ri.ingredient_id where ri.recipe_id=$1::text order by ri.is_required desc,i.name`,
+      `select i.id,i.name,ri.is_required as "isRequired",ri.is_core as "isCore",
+        ri.original_quantity as quantity from recipe_ingredients ri join ingredients i on i.id=ri.ingredient_id
+        where ri.recipe_id=$1::text order by ri.is_required desc,i.name`,
       [id],
     );
     const canonical = new Map<

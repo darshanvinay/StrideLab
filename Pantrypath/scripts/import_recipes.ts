@@ -10,6 +10,7 @@ type Recipe = {
   title: string;
   required: string[];
   optional: string[];
+  core?: string[];
   minutes: number;
   spice: number;
   heaviness: number;
@@ -33,11 +34,27 @@ type RecipeMeta = {
   image?: string;
   description?: string;
   steps?: string[];
+  sourceUrl?: string;
 };
-type Substitution = { from: string; to: string[]; note?: string };
+type Substitution = {
+  from: string;
+  to: string[];
+  note?: string;
+  ratio?: string;
+  quality?: 'great' | 'good' | 'changes the dish';
+};
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DEFAULT_BATCH_SIZE = 200;
+const DEFAULT_STAPLES = new Set([
+  'salt',
+  'water',
+  'vegetable_oil',
+  'olive_oil',
+  'canola_oil',
+  'black_pepper',
+  'sugar',
+]);
 
 function isRecipe(value: unknown): value is Recipe {
   const item = value as Partial<Recipe>;
@@ -203,17 +220,26 @@ async function upsertRecipes(client: PoolClient, rows: Recipe[]) {
   ]);
   const links = rows.flatMap((recipe) =>
     [...new Set(recipe.required.map(normalizeIngredient)).values()]
-      .map((ingredient) => [recipe.id, ingredient, true, null] as unknown[])
+      .map(
+        (ingredient) =>
+          [
+            recipe.id,
+            ingredient,
+            true,
+            (recipe.core ?? []).map(normalizeIngredient).includes(ingredient),
+            null,
+          ] as unknown[],
+      )
       .concat(
         [...new Set(recipe.optional.map(normalizeIngredient))]
           .filter((ingredient) => !recipe.required.map(normalizeIngredient).includes(ingredient))
-          .map((ingredient) => [recipe.id, ingredient, false, null] as unknown[]),
+          .map((ingredient) => [recipe.id, ingredient, false, false, null] as unknown[]),
       ),
   );
   if (links.length) {
-    const linkQuery = placeholders(links, 4);
+    const linkQuery = placeholders(links, 5);
     await client.query(
-      `insert into recipe_ingredients (recipe_id, ingredient_id, is_required, original_quantity) values ${linkQuery.sql}`,
+      `insert into recipe_ingredients (recipe_id, ingredient_id, is_required, is_core, original_quantity) values ${linkQuery.sql}`,
       linkQuery.values,
     );
   }
@@ -228,13 +254,15 @@ async function updateMetadata(client: PoolClient, rows: Array<[string, RecipeMet
       meta.image ?? null,
       meta.description ?? null,
       JSON.stringify(meta.steps ?? []),
+      meta.sourceUrl ?? null,
     ]),
-    6,
+    7,
   );
   await client.query(
     `update recipes as recipe set cuisine = source.cuisine, category = source.category,
-    image_url = source.image_url, description = source.description, instructions = source.instructions::jsonb, updated_at = now()
-    from (values ${query.sql}) as source(id, cuisine, category, image_url, description, instructions)
+    image_url = source.image_url, description = source.description, instructions = source.instructions::jsonb,
+    source_url = source.source_url, updated_at = now()
+    from (values ${query.sql}) as source(id, cuisine, category, image_url, description, instructions, source_url)
     where recipe.id = source.id`,
     query.values,
   );
@@ -258,8 +286,13 @@ async function importSubstitutions(
       continue;
     }
     const inserted = await client.query<{ id: string }>(
-      'insert into substitutions (from_ingredient_id, note) values ($1, $2) returning id',
-      [substitution.from, substitution.note ?? ''],
+      'insert into substitutions (from_ingredient_id, note, ratio, quality) values ($1, $2, $3, $4) returning id',
+      [
+        substitution.from,
+        substitution.note ?? '',
+        substitution.ratio ?? null,
+        substitution.quality ?? 'good',
+      ],
     );
     for (const ingredient of substitution.to)
       await client.query(
@@ -310,6 +343,7 @@ async function main() {
     ingredients: resolve(ROOT, 'data/ingredients.json'),
     metadata: resolve(ROOT, 'data/recipe-meta.json'),
     substitutions: resolve(ROOT, 'data/substitutions.json'),
+    validation: resolve(ROOT, 'data/recipe-validation.json'),
   };
   await Promise.all(Object.values(files).map((path) => fs.access(path)));
   const ingredientGroups = new Map<string, Ingredient>();
@@ -321,7 +355,10 @@ async function main() {
         : value.category === 'legume'
           ? 'protein'
           : value.category;
-    const canonical = canonicalIngredient(value.id, { category, isStaple: value.isStaple });
+    const canonical = canonicalIngredient(value.id, {
+      category,
+      isStaple: DEFAULT_STAPLES.has(normalizeIngredient(value.id)),
+    });
     const existing = ingredientGroups.get(canonical.id);
     ingredientGroups.set(
       canonical.id,
@@ -433,6 +470,14 @@ async function main() {
       canonicalSubstitutions,
       new Set(ingredients.map((ingredient) => ingredient.id)),
     );
+    const validation = JSON.parse(await fs.readFile(files.validation, 'utf8')) as {
+      invalid?: Record<string, string[]>;
+    };
+    for (const [id, issues] of Object.entries(validation.invalid ?? {}))
+      await client.query(
+        'update recipes set is_valid = false, validation_issues = $2::text[] where id = $1',
+        [id, issues],
+      );
     await client.query(`insert into ingredient_stats (ingredient_id, required_recipe_count, refreshed_at)
       select ingredient_id, count(*), now() from recipe_ingredients where is_required group by ingredient_id
       on conflict (ingredient_id) do update set required_recipe_count = excluded.required_recipe_count, refreshed_at = excluded.refreshed_at`);

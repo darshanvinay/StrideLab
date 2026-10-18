@@ -54,8 +54,8 @@ class CleanerTests(unittest.TestCase):
         row = {"title": "Scallion egg bowl", "ingredients":
                ["egg"] * 8 + ["green onions", "salt to taste", "egg for garnish", "parsley"]}
         recipes, _, _ = cleaner.clean_recipes([row], self.synonyms)
-        self.assertEqual(recipes[0]["required"], ["egg", "green_onion"])
-        self.assertEqual(recipes[0]["optional"], ["salt", "parsley"])
+        self.assertEqual(recipes[0]["required"], ["egg", "green_onion", "parsley"])
+        self.assertEqual(recipes[0]["optional"], ["salt"])
 
     def test_frequency_after_synonyms_and_required_filter(self):
         rows = [{"title": "A", "ingredients": ["egg", "scallions"]},
@@ -76,7 +76,7 @@ class CleanerTests(unittest.TestCase):
         self.assertEqual(recipes[1]["heaviness"], 0)
         ids = {i["id"] for i in ingredients}
         for recipe in recipes:
-            self.assertEqual(set(recipe), {"id", "title", "required", "optional", "minutes", "spice", "heaviness", "effort", "tags"})
+            self.assertEqual(set(recipe), {"id", "title", "required", "optional", "core", "minutes", "spice", "heaviness", "effort", "tags"})
             self.assertTrue(set(recipe["required"] + recipe["optional"]) <= ids)
             self.assertFalse(set(recipe["required"]) & set(recipe["optional"]))
         for ingredient in ingredients:

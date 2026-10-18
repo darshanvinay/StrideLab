@@ -11,7 +11,7 @@ const initialInput: DiscoveryInput = {
   asked: [],
   cuisine: null,
   mood: {},
-  strictMode: false,
+  showShop: false,
   page: 0,
   pageSize: 10,
 };

@@ -113,7 +113,7 @@ export async function discover(input: DiscoveryInput): Promise<DiscoveryResponse
   const shared: [string | null, string[], boolean, string[], string[]] = [
     input.cuisine ?? null,
     expand(input.haveNot),
-    input.strictMode ?? false,
+    input.showShop ?? false,
     picked,
     [...new Set(selectedCategories)],
   ];
@@ -125,6 +125,7 @@ export async function discover(input: DiscoveryInput): Promise<DiscoveryResponse
     ]),
     db.query<{ id: string; required_count: number; total: number; entropy: number }>(QUESTION_SQL, [
       ...shared,
+      have,
       known,
     ]),
     db.query<DiscoveryCard & { required: string[] }>(RESULTS_SQL, [
@@ -142,7 +143,7 @@ export async function discover(input: DiscoveryInput): Promise<DiscoveryResponse
   const candidateCount = Number(metrics.rows[0]?.total ?? 0);
   const questionEntropy = Number(question.rows[0]?.entropy ?? 0);
   const questionCap = input.asked.length >= 10;
-  const focused = candidateCount <= 10;
+  const focused = candidateCount > 0 && candidateCount <= 10;
   const lowGain = questionEntropy < 0.18;
   const continueAsking = !focused && !questionCap && !lowGain && Boolean(question.rows[0]);
   return {
@@ -156,6 +157,11 @@ export async function discover(input: DiscoveryInput): Promise<DiscoveryResponse
       ...row,
       title: normalizeRecipeTitle(row.title),
       missing: [...new Set(row.missing.map(normalizeIngredient))],
+      swaps: row.swaps?.map((swap) => ({
+        ...swap,
+        from: normalizeIngredient(swap.from),
+        to: swap.to.map(normalizeIngredient),
+      })),
     })),
     cuisines: metadata.cuisines,
     ingredients: metadata.ingredients,
@@ -180,7 +186,7 @@ export function bootstrapDiscovery() {
       asked: [],
       cuisine: null,
       mood: {},
-      strictMode: false,
+      showShop: false,
       page: 0,
       pageSize: 10,
     }).catch((error) => {

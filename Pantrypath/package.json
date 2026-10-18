@@ -13,12 +13,15 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "secrets:check": "node scripts/check-secrets.mjs",
     "hooks:install": "node scripts/install-hooks.mjs",
     "check": "npm run secrets:check && npm run format:check && npm run lint && npm run typecheck && npm test",
     "simulate": "node --import tsx scripts/simulate.ts",
     "build:catalog": "python3 scripts/build_food_recipes.py",
+    "validate:catalog": "python3 scripts/validate_catalog.py",
+    "sanity:eligibility": "node --import tsx scripts/sanity_eligibility.ts",
     "import:recipes": "node --import tsx scripts/import_recipes.ts",
     "report:ingredients": "node --import tsx scripts/report_ingredient_aliases.ts",
     "dev": "next dev",
@@ -26,6 +29,7 @@
     "start": "next start"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

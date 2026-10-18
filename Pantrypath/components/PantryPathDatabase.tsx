@@ -50,8 +50,14 @@ const PANTRY_STAGES = [
     title: 'Which vegetables do you have?',
     category: 'vegetable',
   },
+  {
+    key: 'pantry',
+    name: 'Pantry & spices',
+    title: 'What seasonings and pantry staples do you have?',
+    category: 'pantry',
+  },
 ] as const;
-type Stage = 'cuisine' | 'protein' | 'starch' | 'vegetable' | 'adaptive' | 'results';
+type Stage = 'cuisine' | 'protein' | 'starch' | 'vegetable' | 'pantry' | 'adaptive' | 'results';
 type Answer = 'yes' | 'no' | 'skip';
 type AnswerHistory = { id: string; answer: Answer; hadHave: boolean; hadHaveNot: boolean };
 type DetailIngredient = { id: string; name: string; isRequired: boolean; quantity?: string };
@@ -59,6 +65,7 @@ type RecipeDetail = DiscoveryCard & {
   description?: string;
   instructions?: string[];
   ingredients: DetailIngredient[];
+  sourceUrl?: string;
 };
 type FlowState = {
   have: string[];
@@ -68,7 +75,7 @@ type FlowState = {
   history: AnswerHistory[];
   cuisine: string | null;
   mood: DiscoveryInput['mood'];
-  strictMode: boolean;
+  showShop: boolean;
   stage: Stage;
   maxStage: number;
   page: number;
@@ -79,12 +86,21 @@ type Action =
   | { type: 'stage'; stage: Stage }
   | { type: 'cuisine'; cuisine: string | null }
   | { type: 'toggleIngredient' | 'removeIngredient'; id: string }
+  | { type: 'addIngredients'; ids: string[] }
   | { type: 'mood'; dimension: keyof DiscoveryInput['mood']; value: number }
   | { type: 'answer'; id: string; answer: Answer }
-  | { type: 'undo' | 'relax' | 'restart' | 'toggleStrict' | 'loadMore' }
+  | { type: 'undo' | 'relax' | 'restart' | 'toggleShop' | 'loadMore' }
   | { type: 'page'; page: number };
 
-const STAGE_ORDER: Stage[] = ['cuisine', 'protein', 'starch', 'vegetable', 'adaptive', 'results'];
+const STAGE_ORDER: Stage[] = [
+  'cuisine',
+  'protein',
+  'starch',
+  'vegetable',
+  'pantry',
+  'adaptive',
+  'results',
+];
 const STORAGE_KEY = 'pantrypath-discovery-v2';
 const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
 const initialState: FlowState = {
@@ -95,7 +111,7 @@ const initialState: FlowState = {
   history: [],
   cuisine: null,
   mood: {},
-  strictMode: false,
+  showShop: false,
   stage: 'cuisine',
   maxStage: 0,
   page: 0,
@@ -126,11 +142,19 @@ function discoveryReducer(state: FlowState, action: Action): FlowState {
         ? without(state.selected, action.id)
         : addUnique(state.selected, action.id),
       have: removing ? without(state.have, action.id) : addUnique(state.have, action.id),
-      haveNot: without(state.haveNot, action.id),
+      haveNot: removing ? addUnique(state.haveNot, action.id) : without(state.haveNot, action.id),
       page: 0,
       pageSize: 10,
     };
   }
+  if (action.type === 'addIngredients')
+    return {
+      ...state,
+      have: [...new Set([...state.have, ...action.ids])],
+      selected: [...new Set([...state.selected, ...action.ids])],
+      haveNot: state.haveNot.filter((id) => !action.ids.includes(id)),
+      page: 0,
+    };
   if (action.type === 'removeIngredient')
     return {
       ...state,
@@ -206,8 +230,8 @@ function discoveryReducer(state: FlowState, action: Action): FlowState {
       stage: 'adaptive',
     };
   }
-  if (action.type === 'toggleStrict')
-    return { ...state, strictMode: !state.strictMode, page: 0, pageSize: 10 };
+  if (action.type === 'toggleShop')
+    return { ...state, showShop: !state.showShop, page: 0, pageSize: 10 };
   if (action.type === 'loadMore') return { ...state, pageSize: Math.min(20, state.pageSize + 10) };
   if (action.type === 'page') return { ...state, page: Math.max(0, action.page) };
   return state;
@@ -300,7 +324,7 @@ export default function PantryPathDatabase({
       asked: flow.asked,
       cuisine: flow.cuisine,
       mood: flow.mood,
-      strictMode: flow.strictMode,
+      showShop: flow.showShop,
       page: flow.page,
       pageSize: flow.pageSize,
     }),
@@ -324,6 +348,15 @@ export default function PantryPathDatabase({
     (id: string) => ingredientMap.get(id)?.name ?? fallbackLabel(id),
     [ingredientMap],
   );
+  const staplesInitialized = useRef(false);
+  useEffect(() => {
+    if (!data || staplesInitialized.current || flow.have.length || flow.haveNot.length) return;
+    staplesInitialized.current = true;
+    dispatch({
+      type: 'addIngredients',
+      ids: data.ingredients.filter((item) => item.isStaple).map((item) => item.id),
+    });
+  }, [data, flow.have.length, flow.haveNot.length]);
 
   // The settled request unlocks the next question after its answer reaches the API.
   // oxlint-disable-next-line react/set-state-in-effect
@@ -399,7 +432,8 @@ export default function PantryPathDatabase({
         throw new Error(
           body && 'error' in body ? body.error : 'Recipe details could not be loaded.',
         );
-      setDetail(body as RecipeDetail);
+      const eligibility = data?.results.find((recipe) => recipe.id === id);
+      setDetail({ ...(body as RecipeDetail), ...eligibility });
     } catch (reason) {
       setDetailError(
         reason instanceof Error ? reason.message : 'Recipe details could not be loaded.',
@@ -414,7 +448,13 @@ export default function PantryPathDatabase({
     requestAnimationFrame(() => recipeOpenerRef.current?.focus());
   }, []);
   const nextStage =
-    flow.stage === 'protein' ? 'starch' : flow.stage === 'starch' ? 'vegetable' : 'adaptive';
+    flow.stage === 'protein'
+      ? 'starch'
+      : flow.stage === 'starch'
+        ? 'vegetable'
+        : flow.stage === 'vegetable'
+          ? 'pantry'
+          : 'adaptive';
   const changeStage = useCallback((stage: Stage, history: 'push' | 'replace' = 'push') => {
     const url = new URL(location.href);
     url.searchParams.set('step', stage);
@@ -470,9 +510,9 @@ export default function PantryPathDatabase({
             </p>
           </div>
         </section>
-        <div className="mobile-progress" aria-label={`Step ${stageIndex + 1} of 6: ${flow.stage}`}>
+        <div className="mobile-progress" aria-label={`Step ${stageIndex + 1} of 7: ${flow.stage}`}>
           <span>
-            Step {stageIndex + 1} of 6 ·{' '}
+            Step {stageIndex + 1} of 7 ·{' '}
             {flow.stage === 'starch'
               ? 'Starches'
               : flow.stage === 'adaptive'
@@ -574,9 +614,10 @@ export default function PantryPathDatabase({
                     ingredients={data.ingredients}
                     selected={flow.selected}
                     onToggle={(id) => dispatch({ type: 'toggleIngredient', id })}
+                    onAdd={(ids) => dispatch({ type: 'addIngredients', ids })}
                     onBack={goBack}
                     onContinue={() => changeStage(nextStage)}
-                    continueDisabled={pantryStage.key === 'vegetable' && !dataCurrent}
+                    continueDisabled={pantryStage.key === 'pantry' && !dataCurrent}
                   />
                 ) : !dataCurrent ? (
                   <QuestionLoading />
@@ -648,10 +689,6 @@ export default function PantryPathDatabase({
                 mood={flow.mood}
                 onToggle={(dimension, value) => dispatch({ type: 'mood', dimension, value })}
               />
-              <StrictToggle
-                enabled={flow.strictMode}
-                onToggle={() => dispatch({ type: 'toggleStrict' })}
-              />
               <LiveMatches
                 data={data}
                 previousCountKey={settledKey ?? requestKey}
@@ -686,10 +723,6 @@ export default function PantryPathDatabase({
             >
               <X />
             </button>
-            <StrictToggle
-              enabled={flow.strictMode}
-              onToggle={() => dispatch({ type: 'toggleStrict' })}
-            />
             <LiveMatches
               data={data}
               previousCountKey={settledKey ?? requestKey}
@@ -817,6 +850,7 @@ function PantryStep({
   ingredients,
   selected,
   onToggle,
+  onAdd,
   onBack,
   onContinue,
   continueDisabled = false,
@@ -825,14 +859,18 @@ function PantryStep({
   ingredients: Ingredient[];
   selected: string[];
   onToggle: (id: string) => void;
+  onAdd: (ids: string[]) => void;
   onBack: () => void;
   onContinue: () => void;
   continueDisabled?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false),
     [search, setSearch] = useState('');
-  const available = ingredients.filter(
-    (item) => !item.isStaple && isPickerIngredient(item, stage.category),
+  const pantryCategories = new Set(['other', 'seasoning', 'herb', 'spice', 'fat', 'dairy']);
+  const available = ingredients.filter((item) =>
+    stage.key === 'pantry'
+      ? item.isStaple || pantryCategories.has(item.category) || Boolean(item.subgroup)
+      : !item.isStaple && isPickerIngredient(item, stage.category),
   );
   const common = [...available]
     .sort(
@@ -860,10 +898,14 @@ function PantryStep({
           <Leaf size={27} />
         </span>
         <p className="eyebrow">
-          PANTRY STEP {PANTRY_STAGES.findIndex((item) => item.key === stage.key) + 1} OF 3
+          PANTRY STEP {PANTRY_STAGES.findIndex((item) => item.key === stage.key) + 1} OF 4
         </p>
         <h2>{stage.title}</h2>
-        <p>Select all that apply. Unselected ingredients stay unknown.</p>
+        <p>
+          {stage.key === 'pantry'
+            ? 'Select what is actually in your kitchen. Default staples are preselected and removable.'
+            : 'Select every ingredient you have; these choices determine which recipes you can cook.'}
+        </p>
       </div>
       {expanded && (
         <label className="ingredient-search">
@@ -905,6 +947,24 @@ function PantryStep({
             </section>
           ))}
       </div>
+      {stage.key === 'pantry' && (
+        <button
+          className="secondary-button"
+          onClick={() =>
+            onAdd(
+              available
+                .filter((item) =>
+                  ['cumin', 'coriander', 'turmeric', 'chili', 'paprika', 'ginger', 'garlic'].some(
+                    (term) => item.id.includes(term),
+                  ),
+                )
+                .map((item) => item.id),
+            )
+          }
+        >
+          I have most spices
+        </button>
+      )}
       {!available.length && (
         <p className="selection-hint">No common options are available in this category.</p>
       )}
@@ -927,7 +987,7 @@ function PantryStep({
         <button className="primary-button" disabled={continueDisabled} onClick={onContinue}>
           {continueDisabled
             ? 'Updating recommendations…'
-            : stage.key === 'vegetable'
+            : stage.key === 'pantry'
               ? 'Continue to smart questions'
               : 'Continue'}
           {continueDisabled ? (
@@ -1004,14 +1064,14 @@ function QuestionStep({
         <span className="orbit orbit-two" />
       </div>
       <p className="question-prompt">
-        This ingredient separates about {NUMBER_FORMAT.format(data.questionRequiredCount ?? 0)} of
-        your {NUMBER_FORMAT.format(data.candidateCount)} remaining recipes.
+        {questionName} would unlock {NUMBER_FORMAT.format(data.questionRequiredCount ?? 0)} more
+        recipe{data.questionRequiredCount === 1 ? '' : 's'}.
       </p>
       <h2>
         Do you have <em>{ingredient?.questionLabel ?? questionName.toLowerCase()}</em>?
       </h2>
       <p className="question-subtitle">
-        A “No” answer removes recipes that require it. “Skip” leaves them in consideration.
+        Answer Yes only if it is in your kitchen. Skip moves on without assuming you own it.
       </p>
       <div className="answer-buttons">
         <button
@@ -1107,20 +1167,17 @@ function MoodPicker({
   );
 }
 
-function StrictToggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
+function ShopToggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
   return (
     <section className="strict-mode">
       <div>
-        <strong>Only use what I picked</strong>
-        <p>
-          Exclude recipes that require other main ingredients in the categories you selected.
-          Staples still count as available.
-        </p>
+        <strong>Show recipes I’d need to shop for</strong>
+        <p>Off by default. Turn on to see honest missing-ingredient matches.</p>
       </div>
       <button
         type="button"
         role="switch"
-        aria-label="Only use what I picked"
+        aria-label="Show recipes I’d need to shop for"
         aria-checked={enabled}
         className={enabled ? 'enabled' : ''}
         onClick={onToggle}
@@ -1163,26 +1220,26 @@ function LiveMatches({
       </button>
       <div className="match-metrics">
         <LiveMetric
-          label="Total matches"
+          label="Recipes you can make"
           value={data.candidateCount}
           updateKey={previousCountKey}
           loading={loading}
         />
         <LiveMetric
-          label="Can make now"
+          label="Ready"
           value={data.makeNowCount ?? 0}
           updateKey={previousCountKey}
           loading={loading}
         />
         <LiveMetric
-          label="Need 1–2 items"
+          label="With swaps"
           value={data.nearMatchCount ?? 0}
           updateKey={previousCountKey}
           loading={loading}
         />
       </div>
       <p className="ranking-explainer">
-        Pantry picks improve ranking. “No” answers narrow matches.
+        Every required ingredient is owned, a selected staple, or covered by a vetted swap.
       </p>
       {!collapsed && (
         <>
@@ -1194,7 +1251,7 @@ function LiveMatches({
                 <div>
                   <h3>{recipe.title}</h3>
                   <p>
-                    You have {progress.owned} of {progress.total} ingredients
+                    You have {recipe.coveredCount ?? progress.owned} of {progress.total} required
                   </p>
                   <button onClick={() => onOpen(recipe.id)}>View recipe</button>
                 </div>
@@ -1203,7 +1260,7 @@ function LiveMatches({
           })}
           {data.candidateCount === 0 ? (
             <div className="zero-matches">
-              <p>No exact matches. Reconsider a “No” answer to widen the menu.</p>
+              <p>Nothing yet. Add a few more ingredients or spices.</p>
               <button className="secondary-button" onClick={onRelax}>
                 Reconsider my “No” answers
               </button>
@@ -1321,10 +1378,7 @@ function ResultsView({
           mood={flow.mood}
           onToggle={(dimension, value) => dispatch({ type: 'mood', dimension, value })}
         />
-        <StrictToggle
-          enabled={flow.strictMode}
-          onToggle={() => dispatch({ type: 'toggleStrict' })}
-        />
+        <ShopToggle enabled={flow.showShop} onToggle={() => dispatch({ type: 'toggleShop' })} />
       </div>
       {loading && (
         <p className="refresh-status" role="status">
@@ -1400,7 +1454,8 @@ function ResultsView({
 }
 
 function RecipeCard({ recipe, onOpen }: { recipe: DiscoveryCard; onOpen: (id: string) => void }) {
-  const ready = recipe.missing.length === 0;
+  const ready = recipe.tier === 'ready' || (!recipe.tier && recipe.missing.length === 0);
+  const swapCount = recipe.swaps?.length ?? 0;
   return (
     <article className="recipe-grid-card">
       <Photo className="recipe-grid-image" src={recipe.image} alt={recipe.title} />
@@ -1408,7 +1463,11 @@ function RecipeCard({ recipe, onOpen }: { recipe: DiscoveryCard; onOpen: (id: st
         <div className="recipe-card-badges">
           <span>{recipe.cuisine ?? 'Recipe'}</span>
           <span className={ready ? 'ready-text' : ''}>
-            {ready ? 'Ready to make' : `${recipe.missing.length} missing`}
+            {ready
+              ? 'Ready to cook'
+              : recipe.tier === 'swaps'
+                ? `Cookable with ${swapCount} swap${swapCount === 1 ? '' : 's'}`
+                : `Missing ${recipe.missing.length}`}
           </span>
         </div>
         <h3>{recipe.title}</h3>
@@ -1416,6 +1475,16 @@ function RecipeCard({ recipe, onOpen }: { recipe: DiscoveryCard; onOpen: (id: st
           <Clock size={14} />
           {recipe.minutes} min
         </p>
+        <p>
+          You have {recipe.coveredCount ?? (recipe.requiredCount ?? 0) - recipe.missing.length} of{' '}
+          {recipe.requiredCount ?? 0} required
+        </p>
+        {recipe.swaps?.map((swap) => (
+          <p className="missing-copy" key={`${swap.from}-${swap.to.join('-')}`}>
+            Use {swap.to.map(fallbackLabel).join(' + ')} instead of {fallbackLabel(swap.from)}
+            {swap.ratio ? ` · ${swap.ratio}` : ''}
+          </p>
+        ))}
         {!ready && (
           <p className="missing-copy">
             Missing: {recipe.missing.slice(0, 3).map(fallbackLabel).join(', ')}
@@ -1424,6 +1493,11 @@ function RecipeCard({ recipe, onOpen }: { recipe: DiscoveryCard; onOpen: (id: st
         <button className="secondary-button" onClick={() => onOpen(recipe.id)}>
           View recipe
         </button>
+        {recipe.sourceUrl && (
+          <a href={recipe.sourceUrl} target="_blank" rel="noreferrer" className="text-button">
+            Original recipe
+          </a>
+        )}
       </div>
     </article>
   );
@@ -1529,24 +1603,61 @@ function RecipeDialog({
                   <Clock size={14} /> {detail.minutes} minutes
                 </p>
                 {detail.description && <p>{detail.description}</p>}
+                {detail.sourceUrl && (
+                  <a
+                    href={detail.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="secondary-button"
+                  >
+                    View original recipe
+                  </a>
+                )}
                 <h3>What you’ll need</h3>
+                <p className="dialog-summary">
+                  {detail.tier === 'ready'
+                    ? 'You can make this right now.'
+                    : detail.tier === 'swaps'
+                      ? `Make it with ${detail.swaps?.length ?? 0} vetted swap${detail.swaps?.length === 1 ? '' : 's'}.`
+                      : `You still need ${detail.missing.length} required ingredient${detail.missing.length === 1 ? '' : 's'}.`}
+                </p>
+                <h4>You have</h4>
                 <ul className="detail-ingredients">
-                  {detail.ingredients?.map((ingredient) => {
-                    const owned = have.includes(ingredient.id);
-                    return (
-                      <li
-                        key={`${ingredient.id}-${ingredient.isRequired}`}
-                        className={owned ? 'owned' : ''}
-                      >
-                        {owned ? <Check size={14} /> : <Plus size={14} />}
-                        <span>
-                          {ingredient.quantity ? `${ingredient.quantity} ` : ''}
-                          {ingredient.name}
-                          {ingredient.isRequired ? '' : ' (optional)'}
-                        </span>
+                  {detail.ingredients
+                    ?.filter((ingredient) => ingredient.isRequired && have.includes(ingredient.id))
+                    .map((ingredient) => (
+                      <li key={ingredient.id} className="owned">
+                        <Check size={14} />
+                        {ingredient.name}
                       </li>
-                    );
-                  })}
+                    ))}
+                </ul>
+                {!!detail.swaps?.length && <h4>Swap</h4>}
+                <ul className="detail-ingredients">
+                  {detail.swaps?.map((swap) => (
+                    <li key={swap.from}>
+                      <ArrowRight size={14} /> Use {swap.to.map(fallbackLabel).join(' + ')} instead
+                      of {fallbackLabel(swap.from)}
+                      {swap.ratio ? ` · ${swap.ratio}` : ''} ({swap.quality})
+                    </li>
+                  ))}
+                </ul>
+                {!!detail.missing.length && <h4>Missing</h4>}
+                <ul className="detail-ingredients">
+                  {detail.missing.map((id) => (
+                    <li key={id}>
+                      <X size={14} />
+                      {fallbackLabel(id)}
+                    </li>
+                  ))}
+                </ul>
+                <h4>Optional</h4>
+                <ul className="detail-ingredients">
+                  {detail.ingredients
+                    ?.filter((ingredient) => !ingredient.isRequired)
+                    .map((ingredient) => (
+                      <li key={ingredient.id}>{ingredient.name}</li>
+                    ))}
                 </ul>
                 {detail.instructions?.length ? (
                   <>

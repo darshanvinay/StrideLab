@@ -16,6 +16,10 @@ export type DiscoveryCard = {
   ownedCount?: number;
   pantryScore?: number;
   moodFit?: number;
+  sourceUrl?: string;
+  tier?: 'ready' | 'swaps' | 'missing';
+  coveredCount?: number;
+  swaps?: Array<{ from: string; to: string[]; ratio?: string; quality: string; note?: string }>;
 };
 export type DiscoveryResponse = {
   question: string | null;
@@ -37,7 +41,7 @@ export type DiscoveryInput = {
   asked: string[];
   cuisine?: string | null;
   mood: State['mood'];
-  strictMode?: boolean;
+  showShop?: boolean;
   page?: number;
   pageSize?: number;
 };
@@ -67,7 +71,7 @@ export function parseDiscoveryInput(value: unknown): DiscoveryInput {
   const pageSize = Math.min(Math.max(Number(v.pageSize ?? 20), 1), 20);
   const page = Math.max(Number(v.page ?? 0), 0);
   if (!Number.isInteger(page) || !Number.isInteger(pageSize)) throw new Error('Invalid pagination');
-  if (!selected || (v.strictMode !== undefined && typeof v.strictMode !== 'boolean'))
+  if (!selected || (v.showShop !== undefined && typeof v.showShop !== 'boolean'))
     throw new Error('Invalid strict discovery state');
   return {
     have,
@@ -76,7 +80,7 @@ export function parseDiscoveryInput(value: unknown): DiscoveryInput {
     asked,
     cuisine: v.cuisine ?? null,
     mood,
-    strictMode: v.strictMode ?? false,
+    showShop: v.showShop ?? false,
     page,
     pageSize,
   };

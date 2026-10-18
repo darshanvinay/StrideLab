@@ -1,7 +1,8 @@
 # PantryPath database setup
 
-This milestone adds PostgreSQL storage only. The current UI still reads its
-checked-in JSON catalog until the next approved migration milestone.
+The production discovery flow reads the catalog through PostgreSQL-backed
+Next.js Route Handlers. The checked-in JSON files are the repeatable import
+snapshot and data-tooling input; the browser never downloads the full catalog.
 
 ## 1. Create the Supabase project and database URL
 
@@ -23,11 +24,11 @@ small server-side `pg` pool in [`lib/db.ts`](../lib/db.ts).
 
 ## 2. Apply the migration
 
-In Supabase **SQL Editor**, paste and run
-[`supabase/migrations/20261012190500_create_recipe_catalog.sql`](../supabase/migrations/20261012190500_create_recipe_catalog.sql).
-It creates recipes, ingredients, recipe-ingredient links, normalized
-substitutions, and precomputed ingredient statistics plus query-specific
-indexes.
+In Supabase **SQL Editor**, paste and run every file in
+[`supabase/migrations/`](../supabase/migrations/) in filename order. They create
+recipes, ingredients, recipe-ingredient links, normalized substitutions,
+canonical ingredient support, precomputed ingredient statistics, and
+query-specific indexes.
 
 The SQL file remains version controlled. If the Supabase CLI is configured for
 the project, `supabase db push` can apply the same migration instead.
