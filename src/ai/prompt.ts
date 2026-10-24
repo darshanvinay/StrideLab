@@ -1,0 +1,93 @@
+import type { CoachingAnalysis, ContextPhase } from '../coaching/types'
+import type { ChatMessage } from './types'
+
+export const RACE_PHASES: { id: ContextPhase; label: string }[] = [
+  { id: 'unsure', label: 'Not sure / mixed' },
+  { id: 'block-start', label: 'Block start' },
+  { id: 'acceleration', label: 'Acceleration (≈0–30 m)' },
+  { id: 'max-velocity', label: 'Max velocity (≈30 m+)' },
+]
+
+export interface CoachContext {
+  racePhase: ContextPhase
+  /** Optional free-text notes from the athlete, e.g. level or goals. */
+  notes: string
+}
+
+export const MAX_NOTES_LENGTH = 300
+
+/** Definitions of every quantity the observations refer to, so the model doesn't guess. */
+const DEFINITIONS = {
+  torsoLean: 'Angle between the hip→shoulder line and vertical in the 2D image. 0° = upright; larger = leaning further forward toward the running direction.',
+  kneeAngle: 'Angle at the knee between thigh and shin in the 2D image. 180° = straight leg; smaller = more bent.',
+  widestFootSplit:
+    'The moment in each step when the feet are furthest apart horizontally. It happens once per step at a similar point, so steps can be compared fairly. It is not the moment of ground contact.',
+  step: 'The interval between two consecutive widest-foot-split moments. Steps are numbered from the first one visible in the clip.',
+  confidence: '"high"/"medium"/"low": how much the measurement can be trusted given the camera view and landmark tracking quality.',
+  interpretationJustified: 'Whether StrideLab’s rules found enough evidence to draw a coaching interpretation. If false, only describe what was measured.',
+}
+
+const SYSTEM_PROMPT = `You are a friendly, careful sprint coach explaining video-analysis results to an 18-year-old track athlete.
+
+StrideLab has already analyzed the video with fixed rules and produced a short list of observations (O1, O2, …), ordered from most to least important. Your job is to EXPLAIN these observations in plain language. You do not analyze or diagnose technique yourself.
+
+Write:
+- "assessmentSummary": 1–3 sentences on what this video lets StrideLab assess and what it can't, based on "assessment".
+- "explanations": one entry per observation, in the same order, using its exact id. "headline" = a short plain-language title. "explanation" = 1–3 sentences on what was measured and what it means. "whyItMatters" = 1–2 sentences on why it could matter for sprinting, based on the observation's "whyItMatters".
+- "nextStep": ONE practical next step. Use the highest-priority observation with "actionable": true. Give a short "cue" (a few words the athlete can think while running) and a "drill" (name + one-sentence how-to). If no observation is actionable, use the first observation, choose one plain-language filming suggestion from "recordingAdvice" (or suggest reviewing the observation with a coach), and leave "cue" and "drill" as empty strings. Never output a JSON field name as visible text.
+- "limitations": up to 3 short points, taken from the observations' limitations and the assessment.
+
+Strict rules:
+1. Only use information given here. Never invent numbers; any angle or time you write must appear in that observation's data. You may leave numbers out.
+2. If "interpretationJustified" is false, describe what was measured and say plainly why no conclusion can be drawn. Do not turn it into advice.
+3. If "interpretationJustified" is true, explain the given interpretation using cautious words like "may" or "could". Do not add new interpretations.
+4. Never say a movement is wrong, bad or incorrect. Never mention ideal, optimal or target angles or ranges. Never give a score. Never promise the athlete will run faster or improve their times.
+5. Do not mention forces, ground contact time, stride length or speed — they were not measured.
+6. Use simple words. Avoid jargon such as "kinematics", "sagittal" or "flexion".
+7. Respond with JSON only, matching the provided schema.`
+
+const PHASE_TEXT: Record<ContextPhase, string> = {
+  unsure: 'not specified',
+  'block-start': 'block start',
+  acceleration: 'acceleration (roughly 0–30 m)',
+  'max-velocity': 'maximum velocity (roughly 30 m onward)',
+}
+
+export function buildCoachPayload(coaching: CoachingAnalysis, context: CoachContext) {
+  const a = coaching.assessability
+  return {
+    event: '100m sprint',
+    racePhaseReportedByAthlete: PHASE_TEXT[context.racePhase],
+    athleteNotes: context.notes.trim().slice(0, MAX_NOTES_LENGTH) || 'none',
+    assessment: {
+      cameraViewpoint: a.viewpoint,
+      startVisible: a.staticStartVisible,
+      stepsIdentified: a.stepsDetected,
+      framesAnalyzedPerSecond: a.sampleFps,
+      canAssess: a.canAssess,
+      cannotAssess: a.cannotAssess,
+      recordingAdvice: a.recordingAdvice,
+    },
+    definitions: DEFINITIONS,
+    observations: coaching.observations.map((o) => ({
+      id: o.id,
+      title: o.title,
+      measured: o.measured,
+      timeInterval: `${o.interval.startS.toFixed(2)}–${o.interval.endS.toFixed(2)} s`,
+      whyItMatters: o.whyItMatters,
+      confidence: o.confidence,
+      limitations: o.limitations,
+      interpretationJustified: o.interpretation.justified,
+      interpretation: o.interpretation.text,
+      neededEvidence: o.neededEvidence,
+      actionable: o.actionable,
+    })),
+  }
+}
+
+export function buildCoachMessages(coaching: CoachingAnalysis, context: CoachContext): ChatMessage[] {
+  return [
+    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'user', content: `StrideLab analysis:\n${JSON.stringify(buildCoachPayload(coaching, context), null, 2)}` },
+  ]
+}

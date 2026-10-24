@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" class="bg-ink-950">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0b0d" />
+    <!--
+      Network allowlist: the app may only talk to its own origin and the MediaPipe
+      model CDN (fallback when the self-hosted model is missing). This also blocks
+      the usage telemetry MediaPipe sends to odml.pa.googleapis.com, which the
+      library offers no option to disable.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="connect-src 'self' https://storage.googleapis.com/mediapipe-models/"
+    />
+    <meta name="description" content="StrideLab — in-browser sprint video analysis with pose estimation." />
+    <title>StrideLab — Sprint Video Analysis</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
