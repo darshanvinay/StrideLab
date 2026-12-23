@@ -26,4 +26,13 @@ describe('AI coach follow-up chat', () => {
     expect(() => validateCoachAnswer({ answer: 'This is supported by the clip.', citedObservationIds: ['O9'], limitations: [] }, coaching)).toThrow(/unknown/)
     expect(() => validateCoachAnswer({ answer: 'Your torso reached 25°.', citedObservationIds: ['O1'], limitations: [] }, coaching)).toThrow(/25°/)
   })
+
+  it('lets the coach explain the plan and its numbers only when it cites the plan', () => {
+    const plan = { degrees: [155, 121], keyTimesS: [1.97], strengths: [], drill: { name: 'Rear-block spacing test', how: 'Hold for 3 seconds.', dose: '3 starts' } }
+    const withPlan = { ...coaching, plan } as unknown as CoachingAnalysis
+    const answer = 'Try the drill from your plan: your back knee was at 155° at 1.97 s, so hold for 3 seconds.'
+    expect(validateCoachAnswer({ answer, citedObservationIds: ['PLAN'], limitations: [] }, withPlan).citedObservationIds).toEqual(['PLAN'])
+    expect(() => validateCoachAnswer({ answer, citedObservationIds: ['O1'], limitations: [] }, withPlan)).toThrow(/155°/)
+    expect(() => validateCoachAnswer({ answer, citedObservationIds: ['PLAN'], limitations: [] }, coaching)).toThrow(/unknown/)
+  })
 })

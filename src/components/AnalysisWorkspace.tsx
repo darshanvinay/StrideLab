@@ -8,7 +8,6 @@ import type { AnalysisResult } from '../types'
 import { LandmarkConfidence } from './LandmarkConfidence'
 import { MetricsPanel } from './MetricsPanel'
 import { MovementTimeline } from './MovementTimeline'
-import { PerformanceSnapshot } from './PerformanceSnapshot'
 import { RefreshIcon } from './icons'
 import { Button } from './ui'
 import { VideoPlayer } from './VideoPlayer'
@@ -127,7 +126,7 @@ export function AnalysisWorkspace({ url, videoFile, fileName, analysis, event, o
             {fileName}
           </h1>
           <p className="mt-1 font-mono text-xs text-ink-400">
-            {frames.length} frames sampled at ~{effectiveFps.toFixed(effectiveFps % 1 === 0 ? 0 : 1)} fps · person detected in{' '}
+            {frames.length} frames analyzed at {effectiveFps.toFixed(effectiveFps % 1 === 0 ? 0 : 1)} fps · person detected in{' '}
             <span className={detectionRate < 60 ? 'text-amber-300' : 'text-ink-300'}>{detectionRate}%</span> · {analysis.videoWidth}×
             {analysis.videoHeight}
           </p>
@@ -149,6 +148,12 @@ export function AnalysisWorkspace({ url, videoFile, fileName, analysis, event, o
           better results.
         </div>
       )}
+
+      <div className="mb-5">
+        <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl border border-ink-700 bg-ink-850" aria-label="Loading your coaching report" />}>
+          <CoachReportPanel analysis={analysis} measurements={allMeasurements} summary={summary} videoFile={videoFile} onSeek={seekToTime} />
+        </Suspense>
+      </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(360px,2fr)]">
         <div className="min-w-0 space-y-5">
@@ -177,7 +182,6 @@ export function AnalysisWorkspace({ url, videoFile, fileName, analysis, event, o
           />
         </div>
         <aside className="space-y-5 xl:sticky xl:top-24 xl:self-start">
-          <PerformanceSnapshot summary={summary} />
           <MetricsPanel
             groups={groups}
             measurements={allMeasurements[frameIndex]}
@@ -188,11 +192,6 @@ export function AnalysisWorkspace({ url, videoFile, fileName, analysis, event, o
           />
           <LandmarkConfidence landmarks={current?.landmarks ?? null} />
         </aside>
-      </div>
-      <div className="mt-5">
-        <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl border border-ink-700 bg-ink-850" aria-label="Loading AI coach" />}>
-          <CoachReportPanel analysis={analysis} measurements={allMeasurements} summary={summary} videoFile={videoFile} onSeek={seekToTime} />
-        </Suspense>
       </div>
       <div className="mt-5">
         <DatasetAnnotationPanel

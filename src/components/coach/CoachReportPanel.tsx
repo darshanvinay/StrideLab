@@ -28,8 +28,8 @@ interface ChatEntry extends ConversationTurn {
 }
 
 const SUGGESTED_QUESTIONS = [
-  'What is the most important supported finding?',
-  'What can this video tell me about my first steps?',
+  'What should I work on first, and why?',
+  'How do I do this drill well?',
   'What should I record differently next time?',
 ]
 
@@ -207,10 +207,10 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
   ) : null
 
   return (
-    <Panel title="AI sprint coach" action={statusBadge}>
-      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-        {/* Inputs */}
-        <div className="space-y-4">
+    <Panel title="Your coaching report" action={statusBadge}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+        {/* Inputs: after the report when stacked, beside it on wide screens */}
+        <div className="order-2 space-y-4">
           <label className="block">
             <span className="mb-1.5 block text-xs text-ink-400">What part of the race is in this clip?</span>
             <select
@@ -283,12 +283,10 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
         </div>
 
         {/* Report */}
-        <div className="min-w-0 space-y-4" aria-live="polite">
+        <div className="order-1 min-w-0 space-y-4" aria-live="polite">
           {provider?.id === 'ollama' && status && status.state !== 'ready' && status.state !== 'disabled' && !busy && canExplain && (
             <OllamaSetupHelp status={status} onRetry={() => void check()} checking={checking} />
           )}
-          {provider?.id === 'gemini' && status?.state === 'disabled' && <p className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-xs text-amber-200">{status.detail} The computed video analysis is still available.</p>}
-          {provider?.id === 'gemini' && status?.state === 'unreachable' && <p className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-xs text-amber-200">{status.detail ?? 'The AI server is unavailable.'} The computed video analysis is still available.</p>}
           {ai.s === 'generating' && (
             <div className="flex items-center gap-3 rounded-xl border border-ink-700 bg-ink-800/40 p-3.5 text-sm">
               <SpinnerIcon width={18} height={18} className="animate-spin text-lime-accent" />
@@ -332,6 +330,9 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
               ) : null
             }
           />
+
+          {provider?.id === 'gemini' && status?.state === 'disabled' && <p className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-xs text-amber-200">{status.detail} The computed video analysis is still available.</p>}
+          {provider?.id === 'gemini' && status?.state === 'unreachable' && <p className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-xs text-amber-200">{status.detail ?? 'The AI server is unavailable.'} The computed video analysis is still available.</p>}
 
           {report && ai.s === 'done' && (
             <p className="border-t border-ink-700 pt-3 text-xs leading-relaxed text-ink-400">

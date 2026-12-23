@@ -18,16 +18,10 @@ interface SelectedVideo {
   url: string
 }
 
-const SAMPLING_OPTIONS = [
-  { fps: 15, label: 'Standard', hint: '15 fps · faster' },
-  { fps: 30, label: 'Detailed', hint: '30 fps · ~2× slower' },
-] as const
-
 function AnalyzeApp() {
   const [eventId, setEventId] = useState<SportEventId>('100m')
   const [video, setVideo] = useState<SelectedVideo | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
-  const [sampleFps, setSampleFps] = useState<number>(15)
   const [processing, setProcessing] = useState<ProcessingState>({ status: 'idle' })
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -76,7 +70,6 @@ function AnalyzeApp() {
     setProcessing({ status: 'loading-model' })
     try {
       const result = await analyzeVideo(video.url, {
-        sampleFps,
         signal: controller.signal,
         onProgress: (processed, total) => {
           if (!controller.signal.aborted) setProcessing({ status: 'processing', processed, total })
@@ -109,16 +102,15 @@ function AnalyzeApp() {
           <AnalysisProgress
             state={processing}
             fileName={video.file.name}
-            sampleFps={sampleFps}
             onCancel={cancelAnalysis}
             onRetry={runAnalysis}
-            onBack={() => setProcessing({ status: 'idle' })}
+            onBack={() => replaceVideo(null)}
           />
         </div>
       ) : (
         <div className="mx-auto max-w-7xl">
           <div className="mb-8 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-            <div><p className="section-kicker">Analysis workspace</p><h1 className="mt-3 text-3xl font-semibold tracking-[-.035em] text-white sm:text-4xl">Turn your sprint video into evidence.</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-ink-300">Upload a short side-view clip to map body landmarks, inspect supported measurements, and generate a careful coaching report. Processing stays in your browser.</p></div>
+            <div><p className="section-kicker">Analysis workspace</p><h1 className="mt-3 text-3xl font-semibold tracking-[-.035em] text-white sm:text-4xl">Turn your sprint video into evidence.</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-ink-300">Upload a short side-view clip to map body landmarks, inspect supported measurements, and get one clear thing to work on. Your clip is analyzed in your browser and is sent to Google Gemini only if you agree to an AI explanation.</p></div>
             <WorkflowHeader active={video ? 2 : 1} compact />
           </div>
 
@@ -162,32 +154,9 @@ function AnalyzeApp() {
                   </div>
                 </dl>
 
-                <fieldset className="mt-4">
-                  <legend className="mb-2 text-xs text-ink-400">Frame sampling</legend>
-                  <div className="grid grid-cols-2 gap-2">
-                    {SAMPLING_OPTIONS.map((opt) => (
-                      <label
-                        key={opt.fps}
-                        className={`cursor-pointer rounded-lg border px-3 py-2 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-lime-accent ${
-                          sampleFps === opt.fps ? 'border-lime-accent/50 bg-lime-accent/5' : 'border-ink-700 hover:border-ink-600'
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="sampling"
-                          className="sr-only"
-                          checked={sampleFps === opt.fps}
-                          onChange={() => setSampleFps(opt.fps)}
-                        />
-                        <span className="block font-medium text-ink-100">{opt.label}</span>
-                        <span className="block text-xs text-ink-400">{opt.hint}</span>
-                      </label>
-                    ))}
-                  </div>
-                  <p className="mt-2 text-xs leading-relaxed text-ink-400">
-                    Frames are sampled at exact timestamps. Higher rates capture brief positions (e.g. touchdown) but take longer.
-                  </p>
-                </fieldset>
+                <p className="mt-4 text-xs leading-relaxed text-ink-400">
+                  Every frame of your video is checked, up to 60 per second, so short moments like the push are not missed. A clip of 5 to 10 seconds works best.
+                </p>
 
                 <Button
                   variant="primary"

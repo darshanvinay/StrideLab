@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import type { CoachingAnalysis } from '../coaching/types'
-import { buildCoachPayload, type CoachContext } from './prompt'
+import type { CoachingAnalysis, CoachingObservation, CoachingPlan } from '../coaching/types'
+import { buildCoachPayload, PLAN_ID, type CoachContext } from './prompt'
 import type { ChatMessage, CoachProvider, GenerateProgress } from './types'
-import { checkText, extractJson, ReportFormatError } from './validateReport'
+import { checkText, extractJson, mentionedSeconds, ReportFormatError } from './validateReport'
 
 const AnswerSchema = z.object({
   answer: z.string().trim().min(10).max(1800),
@@ -36,10 +36,11 @@ const CHAT_SYSTEM = `You are StrideLab's careful sprint coaching assistant. Answ
 
 Rules:
 - Distinguish direct measurements from rule-based interpretations.
-- Cite the exact observation ids that support the answer. Do not cite an observation that does not support the claim.
-- Any angle or time must appear in the cited observation. Do not invent or calculate new numbers.
+- Cite the exact ids that support the answer. Do not cite an observation that does not support the claim.
+- Any angle or time must appear in the cited observation or plan. Do not invent or calculate new numbers.
 - Never invent speed, stride length, force, ground-contact time, ideal angles, diagnoses, or performance improvements.
-- Only suggest a drill or cue when a cited observation has actionable=true. Explain how it relates to that observation.
+- Cite the coachingPlan by its id when you use it. For what to work on, use its fix, cue, drill and next check, and do not recommend anything that contradicts it.
+- Only suggest a drill or cue from the coachingPlan, or when a cited observation has actionable=true. Explain how it relates.
 - If the footage cannot answer the question, say so clearly and name the missing evidence or better recording setup.
 - Keep the answer concise, practical, and appropriate for a young athlete.
 - Return JSON only with answer, citedObservationIds, and limitations.`
@@ -60,10 +61,25 @@ export function buildCoachChatMessages(
   ]
 }
 
+type Evidence = Pick<CoachingObservation, 'degrees' | 'seconds' | 'keyTimesS' | 'interval' | 'actionable'>
+
+/** The coaching plan in the shape used to check numbers. Drill durations and rest times come from its own text. */
+function planEvidence(plan: CoachingPlan): Evidence {
+  const times = [...plan.keyTimesS, ...plan.strengths.flatMap((s) => s.keyTimesS)]
+  return {
+    degrees: plan.degrees,
+    seconds: mentionedSeconds(plan.drill.how),
+    keyTimesS: times,
+    interval: { startS: Math.min(...times), endS: Math.max(...times) },
+    actionable: true,
+  }
+}
+
 export function validateCoachAnswer(raw: unknown, coaching: CoachingAnalysis): CoachAnswer {
   const parsed = AnswerSchema.safeParse(raw)
   if (!parsed.success) throw new ReportFormatError('The coach response did not match the chat format.')
-  const byId = new Map(coaching.observations.map((o) => [o.id.toUpperCase(), o]))
+  const byId = new Map<string, Evidence>(coaching.observations.map((o) => [o.id.toUpperCase(), o]))
+  if (coaching.plan) byId.set(PLAN_ID, planEvidence(coaching.plan))
   const cited = [...new Set(parsed.data.citedObservationIds.map((id) => id.toUpperCase()))]
   const unknown = cited.filter((id) => !byId.has(id))
   if (unknown.length) throw new ReportFormatError(`The coach cited unknown observation(s): ${unknown.join(', ')}.`)

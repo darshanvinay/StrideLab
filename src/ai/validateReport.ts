@@ -79,7 +79,8 @@ export function mentionedSeconds(text: string): number[] {
 
 /**
  * Claims the report must never make: performance promises, ideal/target
- * values, or scores. StrideLab has no validated basis for any of them.
+ * values, or scores. Published reference values describe other athletes and
+ * appear only in the coaching plan, never as a target written by the model.
  */
 const PROHIBITED: { pattern: RegExp; reason: string }[] = [
   { pattern: /\b(run|be|get|become|go|sprint)\s+faster\b|\bimprove (your )?(times?|speed|pb)\b|\bpersonal (best|record)\b|\bshave\b/i, reason: 'promised a performance improvement' },
@@ -89,7 +90,9 @@ const PROHIBITED: { pattern: RegExp; reason: string }[] = [
   { pattern: /\b(neededEvidence|interpretationJustified|whyItMatters|observationId)\b/i, reason: 'included an internal report field name instead of user-facing text' },
 ]
 
-function numbersAllowed(o: CoachingObservation[]): { degrees: number[]; seconds: number[] } {
+type NumberSource = Pick<CoachingObservation, 'degrees' | 'seconds' | 'keyTimesS' | 'interval'>
+
+function numbersAllowed(o: NumberSource[]): { degrees: number[]; seconds: number[] } {
   return {
     degrees: o.flatMap((x) => x.degrees),
     seconds: o.flatMap((x) => [...x.seconds, ...x.keyTimesS, x.interval.startS, x.interval.endS]),
@@ -100,7 +103,7 @@ function numbersAllowed(o: CoachingObservation[]): { degrees: number[]; seconds:
  * Returns a reason if the text is not acceptable for the given supporting observations.
  * `prescriptive` text (cues/drills) may contain training durations, so seconds aren't checked there.
  */
-export function checkText(text: string, supporting: CoachingObservation[], { prescriptive = false } = {}): string | null {
+export function checkText(text: string, supporting: NumberSource[], { prescriptive = false } = {}): string | null {
   for (const p of PROHIBITED) if (p.pattern.test(text)) return p.reason
   const allowed = numbersAllowed(supporting)
   const badDeg = mentionedDegrees(text).filter((d) => !allowed.degrees.some((a) => Math.abs(a - d) <= DEGREE_TOLERANCE))

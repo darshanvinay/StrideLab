@@ -1,6 +1,6 @@
 # StrideLab
 
-In-browser sprint video analysis. Upload a short clip, run MediaPipe Pose Landmarker on it locally, and review a skeleton overlay with estimated 2D joint angles frame by frame. There is no backend: videos never leave the device.
+In-browser sprint video analysis. Upload a short clip, run MediaPipe Pose Landmarker on it locally, and review a skeleton overlay with estimated 2D joint angles frame by frame. Fixed rules compare a block start with published sprint data and pick one thing to work on, with a cue and a drill. Videos are processed in the browser and are sent to Google Gemini only when the athlete agrees to an AI explanation.
 
 ## Getting started
 
@@ -15,7 +15,7 @@ Other scripts: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`,
 
 ## How it works
 
-1. **Analysis** (`src/pose/processVideo.ts`): a hidden `<video>` is seeked to evenly spaced timestamps (15 or 30 fps, capped at 600 frames per clip). Each decoded frame goes to `PoseLandmarker.detectForVideo` in VIDEO mode. Every result is stored with the exact clip timestamp it was taken from.
+1. **Analysis** (`src/pose/processVideo.ts`): a hidden `<video>` is seeked to every source frame, up to 60 per second and capped at 600 frames per clip. `src/pose/trackAthlete.ts` picks the athlete and follows them, and each frame is cropped around them before it goes to the Pose Landmarker in IMAGE mode (VIDEO mode smooths over time and lags behind sprinting limbs). Every result is stored with the exact timestamp of its frame.
 2. **Overlay** (`src/components/PoseOverlay.tsx`, `src/pose/drawPose.ts`): a canvas sits on top of the video. A `requestAnimationFrame` / `requestVideoFrameCallback` loop draws the analyzed frame nearest to the current media time, outside React. Landmarks are mapped into the video's `object-fit: contain` rect, so alignment holds at any size or aspect ratio.
 3. **Measurements** (`src/metrics/`): angles are computed in pixel space from landmark coordinates.
 
@@ -79,11 +79,12 @@ The report has three layers. Only the last one uses AI.
 
 1. **Measured** (`src/metrics/`, `src/coaching/signals.ts`): joint angles, signed torso lean, horizontal foot separation and limb speed relative to the hip, all computed from MediaPipe landmarks.
 2. **Rule-based analysis** (`src/coaching/`, deterministic, unit-tested):
-   - *Segmentation:* finds the stationary start and the first movement (sustained limb motion), then each step. A step is marked at its widest foot split, using hysteresis, a physical minimum and maximum step duration, and a rhythm-consistency check that rejects erratic sequences caused by missed steps or left/right leg swaps.
+   - *Segmentation:* finds the stationary start and the first movement (sustained limb motion), then each step. A step is marked at its widest foot split, from the distance between the feet (so left/right mix-ups do not matter), using a physical minimum and maximum step duration, and a rhythm-consistency check that rejects erratic sequences caused by missed steps or left/right leg swaps.
    - *Observations:* start position, first movement, torso progression step by step, left/right step timing, and left/right knee angles **at the same point of the step**. Each observation records what was measured, the time interval, why it might matter, confidence, limitations, whether an interpretation is justified, and what extra evidence would be needed.
-   - *No ideal angles:* the thresholds are measurement-noise thresholds only (for example, a left/right knee difference must be at least 10° and consistent across neighbouring steps). Whole-clip medians and ranges are never used as findings.
-   - *Honest refusal:* if nothing supports a conclusion, the report says so and gives recording advice instead of generic feedback.
-3. **AI explanation** (`src/ai/`, optional): Gemini receives the consented clip plus StrideLab's observations; Ollama receives observations only. This stage retains the existing evidence-based report and chat rules. `validateReport.ts` removes angles or times absent from the cited observation, performance promises, ideal values, scores, and unsupported cues or drills.
+   - *Camera angle:* `src/metrics/cameraAngle.ts` estimates how far the camera is from side-on around each moment. Torso angles are corrected up to 35°; beyond that they are not used.
+   - *Coaching plan:* `startPlan.ts` compares the "set" position and first steps with published values and picks one entry from `library.ts` (fix, likely cause, cue, drill, next check, sources). If nothing differs clearly, it gives a practice session instead of an invented fault. The entries have not been reviewed by a qualified coach yet, and the reference values describe elite male finalists.
+   - *Noise thresholds:* a difference must exceed typical 2D pose error (for example, 10° between left and right knee, consistent across neighbouring steps). Whole-clip medians and ranges are never used as findings.
+3. **AI explanation** (`src/ai/`, optional): Gemini receives the consented clip plus StrideLab's observations and coaching plan; Ollama receives the observations and plan only. The model explains the plan and may not replace it. This stage retains the existing evidence-based report and chat rules. `validateReport.ts` removes angles or times absent from the cited observation, performance promises, ideal values, scores, and unsupported cues or drills.
 
 ### Deployment
 
@@ -98,9 +99,9 @@ To use Ollama in production, build with `VITE_AI_PROVIDER=ollama` and point `VIT
 ## Limitations
 
 - All angles are 2D projections onto the camera plane. They are only meaningful for roughly side-on footage and are not lab-grade biomechanics.
-- Measurements exist only at sampled frames. During playback the overlay shows the nearest sample, without interpolation.
-- MediaPipe tracks a single person (`numPoses: 1`). In busy scenes it may lock onto someone other than the athlete.
+- Measurements exist only at analyzed frames. During playback the overlay shows the nearest one, without interpolation.
+- Up to four people are detected and the one crouching or running is followed. In busy scenes this can still pick someone other than the athlete.
 - Far-side limbs in side-on footage are often occluded, so those measurements are frequently low confidence or unavailable.
-- This is Stage 1 of the coaching redesign. The current report remains limited by existing movement-event detection and knowledge rules. Gemini's default video sampling may miss fast sprint-start moments; event-focused frames and a richer evidence package belong to the next stage.
+- The coaching library covers block starts and the first steps. Top speed and later phases get measurements but no plan yet. Gemini's default video sampling may miss fast sprint-start moments; event-focused frames and a richer evidence package belong to the next stage.
 - Anthropic Claude and image-frame extraction have not been added yet.
 - Codec support depends on the browser (for example, HEVC `.mov` from iPhones won't decode in most desktop Chrome builds).

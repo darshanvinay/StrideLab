@@ -6,8 +6,8 @@ import type { CoachingObservation, Confidence, ContextPhase, FrameSignal, SplitE
 
 /*
  * Rule thresholds. These are measurement-quality thresholds (how big a
- * difference must be to exceed noise in 2D pose estimates), NOT claims about
- * ideal sprint technique. StrideLab deliberately has no "ideal angle" table.
+ * difference must be to exceed noise in 2D pose estimates). Comparisons with
+ * published sprint data live in `startPlan.ts` and `library.ts`.
  */
 /** A single step-to-step torso change this large, and at least twice the typical change, counts as "abrupt". */
 const ABRUPT_TORSO_STEP_DEG = 12
@@ -26,7 +26,7 @@ const r = (n: number) => Math.round(n)
 const s2 = (n: number) => Math.round(n * 100) / 100
 const fmt = (n: number) => `${s2(n).toFixed(2)} s`
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
-/** Torso lean for display: negative values mean leaning back from vertical. */
+/** Torso lean for display: negative values mean leaning back from vertical, values past 90° mean hips above shoulders. */
 const leanText = (deg: number) => (deg < 0 ? `${-deg}° leaning back` : `${deg}°`)
 
 export function isProgressiveTorsoRise(total: number, maxChange: number, risingShare: number): boolean {
@@ -59,7 +59,7 @@ function capConfidence(c: Confidence, viewpoint: Viewpoint): Confidence {
   return 'low'
 }
 
-/** Description of the start position, if a stationary start is visible. Facts only — no reference posture exists to compare against. */
+/** Description of the start position, if a stationary start is visible. Facts only: the comparison with reference sprinters is part of the coaching plan. */
 export function startPositionObservation(ctx: ObservationContext): Draft | null {
   const st = ctx.onset.staticStart
   if (!st) return null
@@ -69,7 +69,7 @@ export function startPositionObservation(ctx: ObservationContext): Draft | null 
   const lean = r(median(leans))
   const splits = frames.map((f) => f.footSplit).filter((x): x is number => x !== null)
   const frontLeg = splits.length ? (median(splits) > 0 ? 'left' : 'right') : null
-  const posture = lean >= 45 ? 'a deep crouched position' : lean >= 20 ? 'a partly crouched position' : 'a fairly upright standing position'
+  const posture = lean > 90 ? 'a crouched position with your hips above your shoulders' : lean >= 45 ? 'a deep crouched position' : lean >= 20 ? 'a partly crouched position' : 'a fairly upright standing position'
   return {
     category: 'start-position',
     title: 'Start position',
@@ -79,7 +79,7 @@ export function startPositionObservation(ctx: ObservationContext): Draft | null 
     whyItMatters: 'Your start position sets the direction of your first push, so it is useful context for the steps that follow.',
     confidence: capConfidence(leans.length >= 4 ? 'high' : 'medium', ctx.viewpoint),
     limitations: [...viewpointLimit(ctx.viewpoint), 'Start positions vary by start type (blocks, 3-point, standing) and by athlete.'],
-    interpretation: { justified: false, text: 'There is no single correct start angle; StrideLab has no validated reference for your start type.' },
+    interpretation: { justified: false, text: 'There is no single correct start angle. The coaching plan compares crouched starts with published values from elite sprinters.' },
     neededEvidence: ['Your coach’s intended start position, to compare against.'],
     actionable: false,
     priority: 20,
@@ -130,9 +130,21 @@ export function pushOffObservation(ctx: ObservationContext): Draft | null {
   }
 }
 
+/** The longest unbroken run of steps with a usable torso angle; across a gap, a change is not step to step. */
+function longestRunWithLean(steps: SplitEvent[]): SplitEvent[] {
+  let best: SplitEvent[] = []
+  let run: SplitEvent[] = []
+  for (const s of steps) {
+    if (s.torsoLean === null) run = []
+    else run = s.contiguous && run.length ? [...run, s] : [s]
+    if (run.length > best.length) best = run
+  }
+  return best
+}
+
 /** How torso lean changes from step to step (compared at the same point of each step). */
 export function torsoProgressionObservation(ctx: ObservationContext): Draft | null {
-  const ev = ctx.steps.filter((s) => s.torsoLean !== null)
+  const ev = longestRunWithLean(ctx.steps)
   if (ev.length < 3) return null
   const leans = ev.map((e) => r(e.torsoLean as number))
   const changes = leans.slice(1).map((l, i) => leans[i] - l) // positive = more upright
@@ -290,7 +302,7 @@ export function stepTimingObservation(ctx: ObservationContext): Draft | null {
       : { justified: false, text: 'The left/right difference is within what the sampling rate and tracking can reliably detect.' },
     neededEvidence: justified
       ? ['A second recording to see whether the difference repeats.']
-      : ['Re-analyze with Detailed (30 fps) sampling, or record at 60 fps or more.', 'More consecutive steps in view.'],
+      : ['Record at 60 frames per second or more.', 'More consecutive steps in view.'],
     actionable: justified,
     priority: justified ? 75 : 15,
     degrees: [],
