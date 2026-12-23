@@ -1,10 +1,11 @@
 import { CheckIcon, RunnerIcon, ShieldIcon, VideoIcon } from './icons'
+import { VIDEO_PRIVACY_NOTE } from '../ai/privacy'
 import { SiteLink, type SitePath } from './SiteChrome'
 
 const features = [
   { icon: VideoIcon, eyebrow: 'Computer vision', title: 'See movement frame by frame', body: 'Pose landmarks turn ordinary side-view footage into a timeline of supported joint angles, torso position, and step events.' },
   { icon: RunnerIcon, eyebrow: 'Evidence-led coaching', title: 'Know what to work on next', body: 'Get one main fix with a cue, a drill and a check for next time, based on published sprint data. When the camera angle hides something, StrideLab says so.' },
-  { icon: ShieldIcon, eyebrow: 'Private by design', title: 'Your video stays with you by default', body: 'Pose tracking and coaching rules run in your browser. Your clip is sent to Google Gemini only if you tick the consent box for an AI explanation.' },
+  { icon: ShieldIcon, eyebrow: 'Private by design', title: 'Your video stays with you by default', body: `Pose tracking and coaching rules run in your browser. ${VIDEO_PRIVACY_NOTE}` },
 ]
 
 export function HomePage({ navigate }: { navigate: (path: SitePath) => void }) {

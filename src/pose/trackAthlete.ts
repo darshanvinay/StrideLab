@@ -1,5 +1,5 @@
 import { angleFromVertical, midpoint, type Point2D } from '../metrics/geometry'
-import type { PoseLandmark } from '../types'
+import type { AnalyzedFrame, PoseLandmark } from '../types'
 import { LANDMARK as L } from './landmarks'
 
 /** Image region in source pixels. */
@@ -107,4 +107,28 @@ export function followAthlete(poses: PoseLandmark[][], previous: TrackedBody, ti
     }
   }
   return best
+}
+
+/** Detections further apart than this belong to separate stretches of tracking. */
+const STRETCH_GAP_MS = 200
+/** A stretch shorter than this, after or before a gap, is too short to confirm that it shows the athlete. */
+const MIN_STRETCH_MS = 100
+
+/**
+ * Drops brief detections that are cut off from the rest, such as a "person"
+ * found for one frame in the background after the athlete has left.
+ */
+export function dropIsolatedPoses(frames: AnalyzedFrame[]): AnalyzedFrame[] {
+  const stretches: AnalyzedFrame[][] = []
+  for (const f of frames) {
+    if (!f.landmarks) continue
+    const current = stretches[stretches.length - 1]
+    if (current && f.timeMs - current[current.length - 1].timeMs <= STRETCH_GAP_MS) current.push(f)
+    else stretches.push([f])
+  }
+  if (stretches.length < 2) return frames
+  const dropped = new Set(stretches.filter((s) => s[s.length - 1].timeMs - s[0].timeMs < MIN_STRETCH_MS).flat())
+  // When every stretch is this short there is nothing to compare them with.
+  if (dropped.size === stretches.flat().length) return frames
+  return frames.map((f) => (dropped.has(f) ? { ...f, landmarks: null } : f))
 }

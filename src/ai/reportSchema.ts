@@ -21,10 +21,6 @@ export const RawReportSchema = z.object({
   nextStep: z.object({
     observationId: z.string().trim(),
     focus: z.string().trim().min(5).max(300),
-    /** Short coaching cue; may be empty when not appropriate. */
-    cue: z.string().trim().max(160),
-    /** Drill name and brief how-to; may be empty when not appropriate. */
-    drill: z.string().trim().max(400),
   }),
   limitations: z.array(z.string().trim().min(3).max(300)).max(5),
 })

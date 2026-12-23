@@ -108,17 +108,6 @@ function NextStep({ coaching, report, onSeek }: { coaching: CoachingAnalysis; re
   return (
     <div className="rounded-xl border border-ink-700 bg-ink-800/40 p-4">
       <p className="text-sm font-medium text-ink-100">{focus}</p>
-      {ai?.cue && (
-        <p className="mt-2 text-sm text-ink-300">
-          <span className="text-lime-accent">Cue: </span>“{ai.cue}”
-        </p>
-      )}
-      {ai?.drill && (
-        <p className="mt-1 text-sm text-ink-300">
-          <span className="text-lime-accent">Drill: </span>
-          {ai.drill}
-        </p>
-      )}
       {target && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-ink-400">
           Based on: {target.title}

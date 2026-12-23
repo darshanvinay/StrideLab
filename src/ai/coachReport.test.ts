@@ -51,13 +51,13 @@ describe('AI coach report pipeline', () => {
             { observationId: top.id, headline: 'Your torso popped up in one step', explanation: 'Most of your rise happened in a single step.', whyItMatters: 'It shapes the direction of your push.' },
             { observationId: 'O2', headline: 'Ideal start', explanation: 'Your start was at the ideal angle.', whyItMatters: 'Good starts matter.' },
           ],
-          nextStep: { observationId: top.id, focus: 'Rise a little with every step instead of all at once.', cue: 'Low, low, rise', drill: 'Wall drill: lean into a wall and march, 3 x 20 s.' },
+          nextStep: { observationId: top.id, focus: 'Rise a little with every step instead of all at once.' },
           limitations: ['One camera angle only.', 'This will make you run faster.'],
         }),
     ])
     const report = await generateCoachReport(provider, coaching, ctx, { signal: new AbortController().signal })
     expect(Object.keys(report.explanations)).toEqual([top.id])
-    expect(report.nextStep).toMatchObject({ observationId: top.id, cue: 'Low, low, rise' })
+    expect(report.nextStep).toMatchObject({ observationId: top.id })
     expect(report.limitations).toEqual(['One camera angle only.'])
     expect(report.removed.map((r) => r.reason)).toEqual([expect.stringMatching(/ideal/), expect.stringMatching(/performance/)])
     expect(provider.requests[0].schema).toHaveProperty('properties.explanations')
@@ -67,14 +67,14 @@ describe('AI coach report pipeline', () => {
     const good = JSON.stringify({
       assessmentSummary: 'The video shows your start and first steps.',
       explanations: [],
-      nextStep: { observationId: top.id, focus: 'Review your first steps with your coach.', cue: '', drill: '' },
+      nextStep: { observationId: top.id, focus: 'Review your first steps with your coach.' },
       limitations: [],
     })
     const provider = fakeProvider([() => 'Sure! {"assessmentSummary": "oops"', () => good])
     const report = await generateCoachReport(provider, coaching, ctx, { signal: new AbortController().signal })
     expect(provider.requests).toHaveLength(2)
     expect(provider.requests[1].messages.at(-1)?.content).toMatch(/did not contain a JSON object|not valid JSON|did not match/)
-    expect(report.nextStep?.cue).toBeNull()
+    expect(report.nextStep).not.toBeNull()
   })
 
   it('explains measured-only observations without turning them into coaching advice', async () => {
@@ -96,14 +96,13 @@ describe('AI coach report pipeline', () => {
               whyItMatters: first.whyItMatters,
             },
           ],
-          nextStep: { observationId: first.id, focus: first.neededEvidence[0] ?? 'Record a clearer clip for confirmation.', cue: '', drill: '' },
+          nextStep: { observationId: first.id, focus: first.neededEvidence[0] ?? 'Record a clearer clip for confirmation.' },
           limitations: [],
         }),
     ])
 
     const report = await generateCoachReport(provider, partial, ctx, { signal: new AbortController().signal })
     expect(report.explanations[first.id]).toBeDefined()
-    expect(report.nextStep?.cue).toBeNull()
-    expect(report.nextStep?.drill).toBeNull()
+    expect(report.nextStep).not.toBeNull()
   })
 })

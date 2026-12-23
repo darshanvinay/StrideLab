@@ -36,15 +36,15 @@ StrideLab has already analyzed the video with fixed rules and produced a short l
 Write:
 - "assessmentSummary": 1–3 sentences on what this video lets StrideLab assess and what it can't, based on "assessment".
 - "explanations": one entry per observation, in the same order, using its exact id. "headline" = a short plain-language title. "explanation" = 1–3 sentences on what was measured and what it means. "whyItMatters" = 1–2 sentences on why it could matter for sprinting, based on the observation's "whyItMatters".
-- "nextStep": ONE practical next step. Use the highest-priority observation with "actionable": true. Give a short "cue" (a few words the athlete can think while running) and a "drill" (name + one-sentence how-to). If no observation is actionable, use the first observation, choose one plain-language filming suggestion from "recordingAdvice" (or suggest reviewing the observation with a coach), and leave "cue" and "drill" as empty strings. Never output a JSON field name as visible text.
+- "nextStep": ONE practical next step. Use the highest-priority observation with "actionable": true. Say what to review or film next; do not invent a cue, drill or exercise. If no observation is actionable, use the first observation and choose one plain-language filming suggestion from "recordingAdvice", or suggest reviewing the observation with a coach. Never output a JSON field name as visible text.
 - "limitations": up to 3 short points, taken from the observations' limitations and the assessment.
 
 Strict rules:
-1. Only use information given here. Never invent numbers; any angle or time you write must appear in that observation's data. You may leave numbers out.
+1. Only use information given here. Never invent or calculate numbers; every number you write must appear in that observation's data. You may leave numbers out.
 2. If "interpretationJustified" is false, describe what was measured and say plainly why no conclusion can be drawn. Do not turn it into advice.
 3. If "interpretationJustified" is true, explain the given interpretation using cautious words like "may" or "could". Do not add new interpretations.
 4. Never say a movement is wrong, bad or incorrect. Never mention ideal, optimal or target angles or ranges. Never give a score. Never promise the athlete will run faster or improve their times.
-5. Do not mention forces, ground contact time, stride length or speed — they were not measured.
+5. Do not make claims about forces, ground contact time, stride length, speed, reaction time, muscle strength, flexibility or injuries. They were not measured.
 6. Use simple words. Avoid jargon such as "kinematics", "sagittal" or "flexion".
 7. Respond with JSON only, matching the provided schema.`
 
