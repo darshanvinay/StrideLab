@@ -3,8 +3,8 @@ import { SiteLink, type SitePath } from './SiteChrome'
 
 const features = [
   { icon: VideoIcon, eyebrow: 'Computer vision', title: 'See movement frame by frame', body: 'Pose landmarks turn ordinary side-view footage into a timeline of supported joint angles, torso position, and step events.' },
-  { icon: RunnerIcon, eyebrow: 'Evidence-led coaching', title: 'Understand what the data means', body: 'StrideLab separates direct measurements from coaching interpretations and explains when the footage cannot support a conclusion.' },
-  { icon: ShieldIcon, eyebrow: 'Private by design', title: 'Keep your footage on your device', body: 'Video processing runs locally in your browser. The local AI receives structured findings, never your raw video.' },
+  { icon: RunnerIcon, eyebrow: 'Evidence-led coaching', title: 'Know what to work on next', body: 'Get one main fix with a cue, a drill and a check for next time, based on published sprint data. When the camera angle hides something, StrideLab says so.' },
+  { icon: ShieldIcon, eyebrow: 'Private by design', title: 'Your video stays with you by default', body: 'Pose tracking and coaching rules run in your browser. Your clip is sent to Google Gemini only if you tick the consent box for an AI explanation.' },
 ]
 
 export function HomePage({ navigate }: { navigate: (path: SitePath) => void }) {
@@ -18,7 +18,7 @@ export function HomePage({ navigate }: { navigate: (path: SitePath) => void }) {
               <span className="h-1.5 w-1.5 rounded-full bg-fuchsia-300 shadow-[0_0_12px_#f0abfc]" /> Sprint intelligence, grounded in evidence
             </p>
             <h1 className="max-w-4xl text-5xl font-semibold leading-[.96] tracking-[-0.055em] text-white sm:text-6xl lg:text-7xl">Every stride tells a story. <span className="gradient-text">Understand yours.</span></h1>
-            <p className="mt-7 max-w-2xl text-lg leading-8 text-ink-300">StrideLab uses computer vision and local AI to help athletes understand sprint mechanics from ordinary phone footage—without pretending the camera measured what it did not.</p>
+            <p className="mt-7 max-w-2xl text-lg leading-8 text-ink-300">StrideLab uses computer vision and published sprint data to turn ordinary phone footage into one clear thing to work on, without pretending the camera measured what it did not.</p>
             <div className="mt-9 flex flex-wrap gap-3">
               <SiteLink to="/analyze" navigate={navigate} className="cta-primary">Analyze your sprint <span aria-hidden="true">→</span></SiteLink>
               <SiteLink to="/how-it-works" navigate={navigate} className="cta-secondary">How it works</SiteLink>
@@ -32,13 +32,13 @@ export function HomePage({ navigate }: { navigate: (path: SitePath) => void }) {
             <div className="absolute -inset-10 rounded-full bg-violet-600/15 blur-3xl" />
             <div className="relative overflow-hidden rounded-[28px] border border-white/12 bg-[#0c1028]/90 p-3 shadow-2xl shadow-violet-950/50">
               <div className="rounded-[20px] border border-white/8 bg-[#080b20] p-5">
-                <div className="flex items-center justify-between"><div><p className="text-xs uppercase tracking-[.18em] text-fuchsia-300">Sprint analysis</p><p className="mt-1 text-sm text-white">Acceleration · 9 detected steps</p></div><span className="rounded-full bg-violet-400/12 px-2.5 py-1 text-xs text-violet-200">AI ready</span></div>
+                <div className="flex items-center justify-between"><div><p className="text-xs uppercase tracking-[.18em] text-fuchsia-300">Sprint analysis</p><p className="mt-1 text-sm text-white">Block start · example report</p></div><span className="rounded-full bg-violet-400/12 px-2.5 py-1 text-xs text-violet-200">Example</span></div>
                 <div className="mt-5 grid grid-cols-3 gap-2">
-                  {[['39° → 17°','Torso progression'],['15 fps','Frame analysis'],['Medium','Confidence']].map(([value,label]) => <div key={label} className="rounded-xl border border-white/8 bg-white/[.035] p-3"><p className="font-mono text-lg text-white">{value}</p><p className="mt-1 text-[11px] text-ink-400">{label}</p></div>)}
+                  {[['1','Main fix'],['1','Cue and drill'],['Every','Frame checked']].map(([value,label]) => <div key={label} className="rounded-xl border border-white/8 bg-white/[.035] p-3"><p className="font-mono text-lg text-white">{value}</p><p className="mt-1 text-[11px] text-ink-400">{label}</p></div>)}
                 </div>
                 <div className="mt-4 rounded-2xl border border-fuchsia-300/15 bg-gradient-to-br from-violet-500/10 to-fuchsia-500/5 p-4">
-                  <div className="flex items-center gap-2 text-sm font-medium text-white"><span className="h-2 w-2 rounded-full bg-fuchsia-300" /> Progressive rise supported</div>
-                  <p className="mt-2 text-sm leading-6 text-ink-300">Your torso became more upright overall across the detected steps, with some step-to-step variation.</p>
+                  <div className="flex items-center gap-2 text-sm font-medium text-white"><span className="h-2 w-2 rounded-full bg-fuchsia-300" /> Stay in your lean for the first steps</div>
+                  <p className="mt-2 text-sm leading-6 text-ink-300">Think “push the ground away behind you”. Drill: three-step pushes, 6 repetitions.</p>
                   <div className="mt-4 flex h-24 items-end gap-1.5" aria-hidden="true">{[82,66,70,60,67,42,48,35,24].map((h,i)=><span key={i} className="flex-1 rounded-t bg-gradient-to-t from-violet-600 to-fuchsia-300" style={{height:`${h}%`,opacity:.55+i*.045}} />)}</div>
                 </div>
               </div>

@@ -5,13 +5,12 @@ import { Button, Panel } from './ui'
 interface AnalysisProgressProps {
   state: ProcessingState
   fileName: string
-  sampleFps: number
   onCancel: () => void
   onRetry: () => void
   onBack: () => void
 }
 
-export function AnalysisProgress({ state, fileName, sampleFps, onCancel, onRetry, onBack }: AnalysisProgressProps) {
+export function AnalysisProgress({ state, fileName, onCancel, onRetry, onBack }: AnalysisProgressProps) {
   if (state.status === 'error') {
     return (
       <Panel className="mx-auto max-w-xl">
@@ -72,7 +71,7 @@ export function AnalysisProgress({ state, fileName, sampleFps, onCancel, onRetry
         </div>
 
         <p className="mt-5 text-xs leading-relaxed text-ink-400">
-          Sampling ~{sampleFps} frames per second of video. Processing runs entirely on this device — keep this tab open.
+          Checking every frame of your video. Processing runs entirely on this device, so keep this tab open.
         </p>
         <Button variant="secondary" className="mt-5" onClick={onCancel}>
           <XIcon width={16} height={16} /> Cancel

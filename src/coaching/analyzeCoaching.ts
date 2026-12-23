@@ -8,12 +8,16 @@ import {
   torsoProgressionObservation,
   type ObservationContext,
 } from './observations'
-import { buildPhases, detectOnset, detectSplitEvents, stepRhythmConsistent } from './segmentation'
-import { clipGeometry, computeSignals } from './signals'
+import { buildPhases, detectOnset, detectSplitEvents, stepsFrom, stepRhythmConsistent } from './segmentation'
+import { clipGeometry, computeSignals, rejectImplausibleLean } from './signals'
+import { buildStartPlan } from './startPlan'
 import type { Assessability, CoachingAnalysis, ContextPhase } from './types'
 
 /** Steps needed before step-level analysis is attempted. */
 const MIN_STEPS_FOR_PHASES = 3
+
+/** Within this time of the first movement, the torso has come above horizontal. */
+const PUSH_DURATION_S = 0.2
 
 /**
  * Deterministic coaching analysis: segments the clip into movement phases,
@@ -55,13 +59,16 @@ export function analyzeCoaching(analysis: AnalysisResult, measurements: FrameMea
       phases: [],
       steps: [],
       observations: [],
+      plan: null,
       personalizedCoachingPossible: false,
     }
   }
 
-  const signals = computeSignals(analysis, geo)
-  const onset = detectOnset(signals)
-  const steps = geo.direction === null ? [] : detectSplitEvents(signals, measurements, analysis, onset.onsetS ?? clipStartS)
+  const rawSignals = computeSignals(analysis, geo)
+  const allSteps = geo.direction === null ? [] : detectSplitEvents(rawSignals, measurements, analysis)
+  const onset = detectOnset(rawSignals, allSteps)
+  const signals = rejectImplausibleLean(rawSignals, onset.onsetS === null ? clipStartS : onset.onsetS + PUSH_DURATION_S)
+  const steps = geo.direction === null ? [] : stepsFrom(detectSplitEvents(signals, measurements, analysis), onset.onsetS)
   const cameraFollowsAthlete = geo.travel < 1 && steps.length >= 2
 
   const context: ContextPhase = onset.staticStart ? 'acceleration' : reportedPhase
@@ -103,7 +110,7 @@ export function analyzeCoaching(analysis: AnalysisResult, measurements: FrameMea
   if (canCompareSides) canAssess.push('Left and right legs can be compared at equivalent moments of the step.')
   if ((onset.onsetS !== null || steps.length > 0) && sampleFps < 25) {
     if (steps.length >= 2) cannotAssess.push(`Step timing is only accurate to about ${Math.round(1000 / sampleFps)} ms at ${sampleFps} analyzed frames per second.`)
-    advice.add('Re-run the analysis with Detailed (30 fps) sampling; record at 60 fps or more if your phone allows.')
+    advice.add('Record at 60 frames per second or more if your phone allows.')
   }
   if (posePct < 0.7) advice.add('The athlete was not detected in many frames: use better lighting and keep one athlete clearly in frame.')
   if (cameraFollowsAthlete) canAssess.push('The camera follows you, so movement is measured relative to your body rather than the track.')
@@ -118,6 +125,12 @@ export function analyzeCoaching(analysis: AnalysisResult, measurements: FrameMea
   ].filter((d) => d !== null)
 
   const observations = drafts.sort((a, b) => b.priority - a.priority).map((d, i) => ({ id: `O${i + 1}`, ...d }))
+
+  const accelerating = context === 'acceleration' || context === 'block-start'
+  const plan =
+    viewpoint === 'front-or-back' && !onset.staticStart
+      ? null
+      : buildStartPlan({ signals, measurements, onset, steps: stepTrackingConsistent ? steps : [], accelerating })
 
   const assessability: Assessability = {
     viewpoint,
@@ -140,6 +153,7 @@ export function analyzeCoaching(analysis: AnalysisResult, measurements: FrameMea
     phases,
     steps,
     observations,
-    personalizedCoachingPossible: observations.some((o) => o.interpretation.justified),
+    plan,
+    personalizedCoachingPossible: observations.some((o) => o.interpretation.justified) || (plan !== null && plan.kind !== 'build'),
   }
 }

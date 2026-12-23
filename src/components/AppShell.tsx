@@ -59,7 +59,7 @@ export function AppShell({ step, children }: { step: WorkflowStep; children: Rea
           <div className="mb-1.5 flex items-center gap-1.5 font-medium text-ink-300">
             <ShieldIcon width={14} height={14} className="text-lime-accent" /> Private by design
           </div>
-          Videos are processed locally in your browser and are never uploaded.
+          Videos are processed in your browser. They are sent to Google Gemini only if you agree to an AI explanation.
         </div>
       </aside>
 

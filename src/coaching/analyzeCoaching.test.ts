@@ -148,6 +148,7 @@ describe('robust step detection on noisy tracking', () => {
       leadKnee: 150,
       rearKnee: 140,
       torsoLean: 20,
+      cameraYaw: 0,
       reliable: true,
       contiguous: i > 0,
     }))
@@ -234,6 +235,6 @@ describe('poor or insufficient footage', () => {
     expect(push.title).toBe('First visible movement')
     expect(push.measured).not.toMatch(/first wide split/)
     expect(r.assessability.cannotAssess.join(' ')).toMatch(/No complete alternating foot cycles/)
-    expect(r.assessability.recordingAdvice.join(' ')).toMatch(/Detailed \(30 fps\)/)
+    expect(r.assessability.recordingAdvice.join(' ')).toMatch(/60 frames per second/)
   })
 })

@@ -1,4 +1,5 @@
 import { median } from '../analysis/summarizeAnalysis'
+import { correctLean, estimateCameraYaw, USABLE_MAX_YAW } from '../metrics/cameraAngle'
 import { midpoint, toPixels, type Point2D } from '../metrics/geometry'
 import { landmarkConfidence, MIN_VISIBILITY, RELIABLE_VISIBILITY } from '../metrics/reliability'
 import { LANDMARK } from '../pose/landmarks'
@@ -12,6 +13,13 @@ const POSITION_MIN_CONFIDENCE = 0.1
 const MIN_TRAVEL_TORSO_LENGTHS = 1
 /** Consecutive pose frames further apart than this many sample intervals are treated as a tracking gap. */
 export const MAX_GAP_INTERVALS = 2.5
+
+/** A torso shorter than this many pixels is too small in the image for usable angles. */
+const MIN_TORSO_PX = 40
+/** Body size and camera angle change slowly; averaging over about two steps removes arm swing and shoulder rotation. */
+const SLOW_WINDOW_S = 0.25
+/** Below about 30 fps the feet pass each other within a single sample, which a median filter would erase. */
+const MAX_FILTER_SPACING_S = 0.035
 
 const LIMB_POINTS = [L.LEFT_ANKLE, L.RIGHT_ANKLE, L.LEFT_KNEE, L.RIGHT_KNEE, L.LEFT_WRIST, L.RIGHT_WRIST]
 
@@ -76,12 +84,22 @@ export function clipGeometry(analysis: AnalysisResult): ClipGeometry | null {
   return { scale, direction: null, directionSource: null, travel: Math.abs(travel) }
 }
 
-function smooth(values: (number | null)[]): (number | null)[] {
-  // 3-point median filter; leaves gaps (null) untouched.
+/** 3-point median filter that removes single-frame glitches; leaves gaps (null) and sparse samples untouched. */
+function smooth(times: number[], values: (number | null)[]): (number | null)[] {
   return values.map((v, i) => {
-    if (v === null) return null
-    const window = [values[i - 1], v, values[i + 1]].filter((x): x is number => x !== null && x !== undefined)
-    return window.length === 3 ? median(window) : v
+    const before = values[i - 1]
+    const after = values[i + 1]
+    if (v === null || before == null || after == null) return v
+    if (times[i] - times[i - 1] > MAX_FILTER_SPACING_S || times[i + 1] - times[i] > MAX_FILTER_SPACING_S) return v
+    return median([before, v, after])
+  })
+}
+
+/** Median of the known values within `SLOW_WINDOW_S` of each sample. */
+function slowMedian(times: number[], values: (number | null)[]): (number | null)[] {
+  return times.map((t) => {
+    const near = values.filter((v, i): v is number => v !== null && Math.abs(times[i] - t) <= SLOW_WINDOW_S)
+    return near.length ? median(near) : null
   })
 }
 
@@ -89,13 +107,24 @@ function smooth(values: (number | null)[]): (number | null)[] {
 export function computeSignals(analysis: AnalysisResult, geo: ClipGeometry): FrameSignal[] {
   const { videoWidth: w, videoHeight: h } = analysis
   const maxGapS = (analysis.sampleIntervalMs * MAX_GAP_INTERVALS) / 1000
-  const raw: (FrameSignal & { rel: Map<number, Point2D> })[] = []
+  const raw: (FrameSignal & { rel: Map<number, Point2D>; torsoPx: number | null; hip: Point2D | null })[] = []
 
   analysis.frames.forEach((f, frameIndex) => {
     const lm = f.landmarks
     if (!lm) return
     const timeS = f.timeMs / 1000
     const hip = pairPoint(lm, L.LEFT_HIP, L.RIGHT_HIP, POSITION_MIN_CONFIDENCE, w, h)
+    const shoulder = pairPoint(lm, L.LEFT_SHOULDER, L.RIGHT_SHOULDER, POSITION_MIN_CONFIDENCE, w, h)
+    const torsoPx = hip && shoulder ? Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y) : null
+    if (torsoPx !== null && torsoPx < MIN_TORSO_PX) return
+
+    let cameraYaw: number | null = null
+    if (hip && shoulder && torsoPx && [L.LEFT_SHOULDER, L.RIGHT_SHOULDER].every((i) => ok(lm[i], POSITION_MIN_CONFIDENCE))) {
+      const left = px(lm[L.LEFT_SHOULDER], w, h)
+      const right = px(lm[L.RIGHT_SHOULDER], w, h)
+      const lean = (Math.atan2(shoulder.x - hip.x, hip.y - shoulder.y) * 180) / Math.PI
+      cameraYaw = estimateCameraYaw(Math.hypot(left.x - right.x, left.y - right.y) / torsoPx, lean)
+    }
 
     // Torso lean, signed toward the direction of travel. Same landmark rules as the torso measurement.
     let torsoLean: number | null = null
@@ -123,19 +152,14 @@ export function computeSignals(analysis: AnalysisResult, geo: ClipGeometry): Fra
       if (s && p) {
         const dx = (s.x - p.x) * geo.direction
         const dy = s.y - p.y
-        // A shoulder point at or below the hip produces a lean of 90° or
-        // more. That is a pose-tracking failure, not a plausible torso
-        // measurement, even when MediaPipe reports high visibility.
-        if (dy < 0) {
-          torsoLean = (Math.atan2(dx, -dy) * 180) / Math.PI
-          torsoReliable = used >= RELIABLE_VISIBILITY
-        }
+        torsoLean = (Math.atan2(dx, -dy) * 180) / Math.PI
+        torsoReliable = used >= RELIABLE_VISIBILITY
       }
     }
 
     let footSplit: number | null = null
     if (geo.direction !== null && ok(lm[L.LEFT_ANKLE], MIN_VISIBILITY) && ok(lm[L.RIGHT_ANKLE], MIN_VISIBILITY)) {
-      footSplit = ((px(lm[L.LEFT_ANKLE], w, h).x - px(lm[L.RIGHT_ANKLE], w, h).x) * geo.direction) / geo.scale
+      footSplit = (px(lm[L.LEFT_ANKLE], w, h).x - px(lm[L.RIGHT_ANKLE], w, h).x) * geo.direction
     }
 
     const rel = new Map<number, Point2D>()
@@ -143,11 +167,16 @@ export function computeSignals(analysis: AnalysisResult, geo: ClipGeometry): Fra
       for (const i of LIMB_POINTS) {
         if (!ok(lm[i], 0.3)) continue
         const p = px(lm[i], w, h)
-        rel.set(i, { x: (p.x - hip.x) / geo.scale, y: (p.y - hip.y) / geo.scale })
+        rel.set(i, { x: p.x - hip.x, y: p.y - hip.y })
       }
     }
-    raw.push({ frameIndex, timeS, hip, torsoLean, torsoReliable, footSplit, limbSpeed: null, rel })
+    raw.push({ frameIndex, timeS, hip, torsoLean, torsoReliable, footSplit, footSpread: null, cameraYaw, limbSpeed: null, rel, torsoPx })
   })
+
+  const times = raw.map((r) => r.timeS)
+  // A panning or zooming camera changes how large the athlete appears, so distances use the size around each moment.
+  const scales = slowMedian(times, raw.map((r) => r.torsoPx)).map((s) => s ?? geo.scale)
+  const yaws = slowMedian(times, raw.map((r) => r.cameraYaw))
 
   // Limb speed relative to the hip (robust to a panning camera).
   for (let i = 1; i < raw.length; i++) {
@@ -158,12 +187,34 @@ export function computeSignals(analysis: AnalysisResult, geo: ClipGeometry): Fra
     const speeds: number[] = []
     for (const [idx, p] of b.rel) {
       const q = a.rel.get(idx)
-      if (q) speeds.push(Math.hypot(p.x - q.x, p.y - q.y) / dt)
+      if (q) speeds.push(Math.hypot(p.x - q.x, p.y - q.y) / scales[i] / dt)
     }
     if (speeds.length >= 2) b.limbSpeed = speeds.reduce((x, y) => x + y, 0) / speeds.length
   }
 
-  const footSplits = smooth(raw.map((r) => r.footSplit))
-  const limbSpeeds = smooth(raw.map((r) => r.limbSpeed))
-  return raw.map(({ rel: _rel, ...r }, i) => ({ ...r, footSplit: footSplits[i], limbSpeed: limbSpeeds[i] }))
+  const footSplits = raw.map((r, i) => (r.footSplit === null ? null : r.footSplit / scales[i]))
+  const footSpreads = smooth(times, footSplits.map((v) => (v === null ? null : Math.abs(v))))
+  const limbSpeeds = smooth(times, raw.map((r) => r.limbSpeed))
+  return raw.map((r, i) => {
+    const yaw = yaws[i]
+    return {
+      frameIndex: r.frameIndex,
+      timeS: r.timeS,
+      hip: r.hip,
+      torsoLean: r.torsoLean === null ? null : correctLean(r.torsoLean, yaw ?? 0),
+      torsoReliable: r.torsoReliable && (yaw === null || yaw <= USABLE_MAX_YAW),
+      footSplit: footSplits[i],
+      footSpread: footSpreads[i],
+      cameraYaw: yaw,
+      limbSpeed: limbSpeeds[i],
+    }
+  })
+}
+
+/**
+ * Removes torso angles past horizontal once the athlete is running. Hips above
+ * shoulders is the normal "set" position, but mid-sprint it is a tracking error.
+ */
+export function rejectImplausibleLean(signals: FrameSignal[], runningFromS: number): FrameSignal[] {
+  return signals.map((s) => (s.timeS >= runningFromS && s.torsoLean !== null && s.torsoLean > 90 ? { ...s, torsoLean: null, torsoReliable: false } : s))
 }

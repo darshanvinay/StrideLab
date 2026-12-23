@@ -1,4 +1,5 @@
 import type { Viewpoint } from '../analysis/types'
+import type { Drill, EntryId, Source } from './library'
 
 /** Which way the athlete is moving/facing in the image. +1 = toward image right. */
 export type Direction = 1 | -1
@@ -9,12 +10,19 @@ export interface FrameSignal {
   frameIndex: number
   timeS: number
   hip: { x: number; y: number } | null
-  /** Torso lean in degrees, positive = leaning toward the travel direction. Null if unreliable or direction unknown. */
+  /**
+   * Torso lean from vertical in degrees, corrected for the camera angle. Positive = toward the
+   * travel direction; more than 90° = hips above shoulders. Null if unreliable or direction unknown.
+   */
   torsoLean: number | null
   /** True when the torso landmarks used were reliable (not just low confidence). */
   torsoReliable: boolean
   /** Horizontal left-minus-right ankle separation along the travel direction, in torso lengths. Positive = left foot ahead. */
   footSplit: number | null
+  /** Distance between the feet along the travel direction, in torso lengths. Unlike `footSplit` it does not depend on which leg is which. */
+  footSpread: number | null
+  /** Estimated degrees the camera is away from a true side view around this moment. */
+  cameraYaw: number | null
   /** Mean speed of distal limb points relative to the hip, in torso lengths per second (motion despite camera panning). */
   limbSpeed: number | null
 }
@@ -40,6 +48,8 @@ export interface SplitEvent {
   leadKnee: number | null
   rearKnee: number | null
   torsoLean: number | null
+  /** Estimated degrees the camera is away from a true side view at this step. */
+  cameraYaw: number | null
   /** True when all knee/torso values at this event came from reliable landmarks. */
   reliable: boolean
   /** True when this event directly follows the previous one with no tracking gap (alternating legs). */
@@ -104,12 +114,43 @@ export interface Assessability {
   recordingAdvice: string[]
 }
 
+export interface PlanStrength {
+  title: string
+  text: string
+  keyTimesS: number[]
+  degrees: number[]
+}
+
+/** The one thing to work on next, chosen by fixed rules from the coaching library. */
+export interface CoachingPlan {
+  /** `fix`: a clear difference. `experiment`: worth testing, research is mixed. `build`: nothing to fix, a practice session. */
+  kind: 'fix' | 'experiment' | 'build'
+  entryId: EntryId
+  title: string
+  observed: string
+  likelyCause: string | null
+  whyItMatters: string
+  cue: string
+  drill: Drill
+  nextCheck: string
+  confidence: Confidence | null
+  keyTimesS: number[]
+  /** Every angle the plan mentions, so AI text can be checked against it. */
+  degrees: number[]
+  sources: Source[]
+  strengths: PlanStrength[]
+  notJudged: string[]
+  filmAgain: string | null
+}
+
 export interface CoachingAnalysis {
   assessability: Assessability
   phases: Phase[]
   steps: SplitEvent[]
   /** Sorted by priority, most important first. */
   observations: CoachingObservation[]
+  /** Null when the clip shows neither a start nor an acceleration. */
+  plan: CoachingPlan | null
   /** True when at least one observation carries a justified interpretation. */
   personalizedCoachingPossible: boolean
 }

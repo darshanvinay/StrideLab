@@ -3,6 +3,8 @@ import type { AnalysisSummary } from '../../analysis/types'
 import type { ValidatedReport } from '../../ai/validateReport'
 import type { CoachingAnalysis, CoachingObservation, Confidence } from '../../coaching/types'
 import { AlertIcon, CheckIcon, InfoIcon, XIcon } from '../icons'
+import { CoachingPlanCard } from './CoachingPlanCard'
+import { TimeChip } from './TimeChip'
 
 interface CoachReportViewProps {
   coaching: CoachingAnalysis
@@ -18,19 +20,6 @@ const CONFIDENCE_STYLE: Record<Confidence, string> = {
   high: 'bg-lime-accent/10 text-lime-accent',
   medium: 'bg-ink-700 text-ink-100',
   low: 'bg-amber-400/10 text-amber-300',
-}
-
-function TimeChip({ t, onSeek }: { t: number; onSeek: (t: number) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onSeek(t)}
-      className="rounded border border-ink-600 px-1.5 py-0.5 font-mono text-[11px] text-ink-100 hover:border-lime-accent hover:text-lime-accent"
-      title="Jump to this moment in the video"
-    >
-      ▶ {t.toFixed(2)} s
-    </button>
-  )
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
@@ -251,7 +240,7 @@ export function CoachReportView({ coaching, summary, report, onSeek, detailsExtr
   const [strongest, ...otherSupported] = supported
   const limitations = [...new Set([...a.cannotAssess, ...coaching.observations.flatMap((o) => o.limitations), ...(report?.limitations ?? [])])]
 
-  return (
+  const measurements = (
     <div className="space-y-7">
       {/* 1. What the video allows us to assess */}
       <section>
@@ -276,10 +265,10 @@ export function CoachReportView({ coaching, summary, report, onSeek, detailsExtr
       {/* 2–3. Findings */}
       {strongest ? (
         <section>
-          <SectionTitle>Strongest supported observation</SectionTitle>
+          <SectionTitle>{coaching.plan ? 'Clearest measurement' : 'Strongest supported observation'}</SectionTitle>
           <ObservationCard o={strongest} report={report} onSeek={onSeek} emphasis />
         </section>
-      ) : (
+      ) : coaching.plan ? null : (
         <section role="status" className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4">
           <div className="flex gap-2.5">
             <AlertIcon width={18} height={18} className="mt-0.5 shrink-0 text-amber-300" />
@@ -312,11 +301,13 @@ export function CoachReportView({ coaching, summary, report, onSeek, detailsExtr
         </section>
       )}
 
-      {/* 5. Next step */}
-      <section>
-        <SectionTitle>One practical next step</SectionTitle>
-        <NextStep coaching={coaching} report={report} onSeek={onSeek} />
-      </section>
+      {/* 5. Next step: the coaching plan already is one */}
+      {!coaching.plan && (
+        <section>
+          <SectionTitle>One practical next step</SectionTitle>
+          <NextStep coaching={coaching} report={report} onSeek={onSeek} />
+        </section>
+      )}
 
       {/* 6. Limitations */}
       <section>
@@ -354,6 +345,17 @@ export function CoachReportView({ coaching, summary, report, onSeek, detailsExtr
       </section>
 
       <DetailedData coaching={coaching} summary={summary} onSeek={onSeek} extra={detailsExtra} />
+    </div>
+  )
+  if (!coaching.plan) return measurements
+  // With a plan, the athlete gets the advice first; the evidence behind it is one click away.
+  return (
+    <div className="space-y-6">
+      <CoachingPlanCard plan={coaching.plan} onSeek={onSeek} />
+      <details className="rounded-xl border border-ink-700 p-4" open={report !== null}>
+        <summary className="cursor-pointer text-sm text-ink-100">All measurements, confidence and limits</summary>
+        <div className="mt-5">{measurements}</div>
+      </details>
     </div>
   )
 }
