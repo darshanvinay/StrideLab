@@ -1,6 +1,7 @@
 import { median } from '../analysis/summarizeAnalysis'
 import { SIDE_ON_MAX_YAW, USABLE_MAX_YAW } from '../metrics/cameraAngle'
 import type { FrameMeasurements } from '../types'
+import { assessAcceleration, DRIVE_STEPS, SUDDEN_RISE } from './accelerationPlan'
 import { FINALISTS, LIBRARY, type EntryId } from './library'
 import { openingRun, type Onset } from './segmentation'
 import type { CoachingPlan, Confidence, FrameSignal, PlanStrength, SplitEvent } from './types'
@@ -19,10 +20,6 @@ const FRONT_KNEE_CLOSED = 75
 const REAR_KNEE_OPEN = 146
 /** Torso above horizontal: finalists leave the first step at about 43°. */
 const FIRST_STEPS_UPRIGHT = 60
-/** Largest rise between neighbouring steps that still counts as gradual. */
-const SUDDEN_RISE = 12
-/** Steps in which a sprinter is still expected to lean clearly forward. */
-const DRIVE_STEPS = 4
 /** Torso above horizontal up to which later steps still show a clear forward lean. */
 const HELD_LEAN = 65
 
@@ -38,7 +35,7 @@ interface SetPosition {
   keyTimeS: number
 }
 
-interface Finding {
+export interface Finding {
   id: EntryId
   observed: string
   degrees: number[]
@@ -193,8 +190,19 @@ function assessSteps(steps: SplitEvent[], fromStart: boolean): { findings: Findi
   return { findings, strengths }
 }
 
-/** Biggest effect on the start first; the back-knee test last because the research is mixed. */
-const ORDER: EntryId[] = ['stands-up-early', 'sudden-rise', 'hips-low', 'hips-high', 'front-knee-open', 'front-knee-closed', 'rear-knee-open']
+/** Clear differences first, in the order they happen after the first steps; tests with mixed research last. */
+const ORDER: EntryId[] = [
+  'stands-up-early',
+  'sudden-rise',
+  'hips-low',
+  'hips-high',
+  'front-knee-open',
+  'front-knee-closed',
+  'upright-too-soon',
+  'bent-too-long',
+  'slow-step-rate',
+  'rear-knee-open',
+]
 
 /**
  * Turns the measurements of a start into one thing to work on, with a cue, a
@@ -225,8 +233,9 @@ export function buildStartPlan(input: PlanInput): CoachingPlan | null {
   }
 
   const steps = assessSteps(input.steps, !!set)
-  findings.push(...steps.findings)
-  strengths.push(...steps.strengths)
+  const later = assessAcceleration(input.steps, !!set)
+  findings.push(...steps.findings, ...later.findings)
+  strengths.push(...steps.strengths, ...later.strengths)
   if (set && !input.steps.some((s) => s.step <= 2 && s.torsoLean !== null)) {
     notJudged.push(input.steps.length ? 'Your body angle in the first two steps: the camera angle or tracking did not allow it.' : 'Your first steps: they could not be tracked reliably.')
   }

@@ -1,5 +1,5 @@
 /**
- * Coaching library for block starts and the first steps.
+ * Coaching library for block starts, the first steps and the acceleration that follows.
  *
  * Every entry links a pattern the app can measure to a likely cause, one cue,
  * one drill and a check for the next clip. Reference values come from published
@@ -31,6 +31,18 @@ export const SOURCES = {
     label: 'Meta-analysis: cues aimed at the ground or a target work better than cues aimed at the body',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9140706/',
   },
+  entireAcceleration: {
+    label: 'Nagahara et al. 2014: posture and step rate of 12 male sprinters, steps 1 to 25 (open access)',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4133722/',
+  },
+  eliteStepRate: {
+    label: 'Step rate of 38 elite US 100 m sprinters, women and men (open access)',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8580521/',
+  },
+  juniorStepTime: {
+    label: 'Step times of 16 junior 100 m sprinters, women and men (open access)',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8255486/',
+  },
 } satisfies Record<string, Source>
 
 /** Mean and standard deviation, in degrees, of the 8 finalists (men, world indoor 60 m, 2018). */
@@ -41,6 +53,18 @@ export const FINALISTS = {
   setRearKnee: { mean: 121, sd: 10 },
   /** Torso above horizontal when the foot of the first step leaves the ground. */
   firstStepTorso: { mean: 43, sd: 3 },
+}
+
+/** How sprinters behave after the first steps. */
+export const ACCELERATION = {
+  /** The torso keeps rising until about this step. */
+  torsoRisesUntilStep: 16,
+  /** Upper torso above horizontal at step 25, the most upright it gets. */
+  topSpeedTorso: { mean: 76, sd: 6 },
+  /** Step rate stops rising at about this step, so it can be compared from here on. */
+  steadyRateFromStep: 4,
+  /** Steps per second of elite women and men at top speed. */
+  eliteStepRate: { women: 4.6, men: 4.7 },
 }
 
 export interface Drill {
@@ -68,6 +92,9 @@ export type EntryId =
   | 'rear-knee-open'
   | 'stands-up-early'
   | 'sudden-rise'
+  | 'upright-too-soon'
+  | 'bent-too-long'
+  | 'slow-step-rate'
   | 'build-start'
   | 'build-acceleration'
 
@@ -163,6 +190,45 @@ export const LIBRARY: Record<EntryId, LibraryEntry> = {
     nextCheck: 'No single step should show a much bigger change in your torso than the steps around it.',
     sources: [SOURCES.worldFinalFirstStep, SOURCES.externalFocus],
   },
+  'upright-too-soon': {
+    title: 'Keep leaning for longer as you accelerate',
+    likelyCause: 'Often you look up for the finish line, or try to reach your top-speed posture before you have the speed for it.',
+    whyItMatters: 'While you are still speeding up, a forward lean helps you push backward. Once you are upright, that gets harder.',
+    cue: 'Keep pushing the track away behind you.',
+    drill: {
+      name: 'Acceleration marks',
+      how: 'Put a cone at 10 m and one at 20 m. Sprint from a standing or 3-point start and still be rising when you pass the first cone. Be fully tall only around the second.',
+      dose: '5 repetitions over 30 m, with 3–4 minutes of rest',
+    },
+    nextCheck: 'Your torso should still be rising a little with each step past step 10.',
+    sources: [SOURCES.entireAcceleration, SOURCES.externalFocus],
+  },
+  'bent-too-long': {
+    title: 'Come up tall once you are at speed',
+    likelyCause: 'Often you force the lean by bending at the waist, instead of letting your body rise as you speed up.',
+    whyItMatters: 'At high speed you need room to bring your knees up in front. Staying folded forward takes that room away.',
+    cue: 'Run tall toward the finish line.',
+    drill: {
+      name: 'Build-up runs',
+      how: 'Speed up smoothly over 40 m, then hold a tall, relaxed run for 20 m. Film the last 20 m from the side.',
+      dose: '4 repetitions over 60 m, with 4–5 minutes of rest',
+    },
+    nextCheck: 'From about step 16, your torso should be close to upright and steady.',
+    sources: [SOURCES.entireAcceleration],
+  },
+  'slow-step-rate': {
+    title: 'Test a quicker step rhythm',
+    likelyCause: 'Often the foot reaches out in front of the body, which makes each step take longer.',
+    whyItMatters: 'Speed is step length times step rate. If your rate is low, a slightly quicker rhythm can help, as long as your steps do not get much shorter.',
+    cue: 'Strike the track and leave it fast.',
+    drill: {
+      name: 'Rhythm marks',
+      how: 'Place 8 flat markers on the track, one for each step, slightly closer together than your normal steps. Run through them at speed, one step per gap. Time 30 m sprints with and without the marks.',
+      dose: '4 runs through the marks, then 2 free 30 m sprints, with 3–4 minutes of rest',
+    },
+    nextCheck: 'Keep the quicker rhythm only if your 30 m time is at least as good. Sprinters reach the same speed with different mixes of step rate and step length.',
+    sources: [SOURCES.eliteStepRate, SOURCES.juniorStepTime, SOURCES.entireAcceleration],
+  },
   'build-start': {
     title: 'Build on your start with stronger first pushes',
     likelyCause: '',
@@ -187,6 +253,6 @@ export const LIBRARY: Record<EntryId, LibraryEntry> = {
       dose: '5 repetitions over 20 m, with 2–3 minutes of rest',
     },
     nextCheck: 'Film the start and at least 6 steps from the side, so StrideLab can compare them.',
-    sources: [SOURCES.startReview, SOURCES.externalFocus],
+    sources: [SOURCES.entireAcceleration, SOURCES.externalFocus],
   },
 }
