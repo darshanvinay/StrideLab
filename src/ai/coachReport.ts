@@ -2,7 +2,7 @@ import type { CoachingAnalysis } from '../coaching/types'
 import { clipEvidence } from './evidence'
 import { buildCoachMessages, type CoachContext } from './prompt'
 import { REPORT_JSON_SCHEMA } from './reportSchema'
-import type { CoachProvider, GenerateProgress } from './types'
+import type { CoachProvider, CoachVideo, GenerateProgress } from './types'
 import { parseRawReport, ReportFormatError, validateReport, type ValidatedReport } from './validateReport'
 
 export interface CoachReportProgress extends GenerateProgress {
@@ -21,15 +21,16 @@ export async function generateCoachReport(
   provider: CoachProvider,
   coaching: CoachingAnalysis,
   context: CoachContext,
-  { signal, onProgress, video }: { signal: AbortSignal; onProgress?: (p: CoachReportProgress) => void; video?: File },
+  { signal, onProgress, video }: { signal: AbortSignal; onProgress?: (p: CoachReportProgress) => void; video?: CoachVideo },
 ): Promise<ValidatedReport> {
-  const messages = buildCoachMessages(coaching, context)
+  const messages = buildCoachMessages(coaching, context, video !== undefined)
   let lastError: ReportFormatError | null = null
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     onProgress?.({ tokens: 0, attempt })
+    // A retry only corrects the format, so the clip is not sent a second time.
     const text = await provider.generate(
-      { messages, schema: REPORT_JSON_SCHEMA, video },
+      { messages, schema: REPORT_JSON_SCHEMA, video: attempt === 1 ? video : undefined },
       { signal, onProgress: (p) => onProgress?.({ ...p, attempt }) },
     )
     try {

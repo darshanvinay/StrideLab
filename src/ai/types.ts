@@ -18,12 +18,17 @@ export interface GenerateProgress {
   tokens: number
 }
 
+export interface CoachVideo {
+  file: File
+  durationS: number
+}
+
 export interface GenerateRequest {
   messages: ChatMessage[]
   /** JSON schema the output must follow (structured outputs). */
   schema: Record<string, unknown>
   /** Optional footage for providers with direct video understanding. */
-  video?: File
+  video?: CoachVideo
 }
 
 export interface CoachProvider {

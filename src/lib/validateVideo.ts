@@ -12,7 +12,7 @@ const EXTENSION_TYPES: Record<string, string> = {
 
 export const ACCEPT_ATTRIBUTE = 'video/mp4,video/webm,video/quicktime,video/ogg,.mp4,.m4v,.webm,.mov,.ogv'
 
-function mimeTypeOf(file: File): string {
+export function mimeTypeOf(file: File): string {
   if (file.type) return file.type
   const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
   return EXTENSION_TYPES[ext] ?? ''
