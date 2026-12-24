@@ -3,6 +3,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 const MAX_BODY_BYTES = 17 * 1024 * 1024
 const MAX_VIDEO_BYTES = 12 * 1024 * 1024
 const MAX_TEXT_CHARS = 40000
+/** A chat sends up to 12 messages, and a correction adds 2. */
+const MAX_MESSAGES = 14
 /** Highest frame rate Gemini accepts. Its default of 1 per second would miss most sprint steps. */
 const MAX_VIDEO_FPS = 24
 /** Includes any thinking the model does before it answers. */
@@ -50,7 +52,7 @@ async function readBody(req: IncomingMessage): Promise<string> {
 }
 
 export function buildGeminiRequest(payload: RequestPayload) {
-  if (!Array.isArray(payload.messages) || payload.messages.length === 0 || payload.messages.length > 12) throw new Error('Invalid message history.')
+  if (!Array.isArray(payload.messages) || payload.messages.length === 0 || payload.messages.length > MAX_MESSAGES) throw new Error('Invalid message history.')
   if (!payload.schema || typeof payload.schema !== 'object' || Array.isArray(payload.schema)) throw new Error('Invalid response schema.')
   if (payload.messages.some((message) => !message || !['system', 'user', 'assistant'].includes(message.role) || typeof message.content !== 'string')) throw new Error('Invalid message history.')
   const system = payload.messages.filter((message) => message.role === 'system').map((message) => message.content).join('\n')
