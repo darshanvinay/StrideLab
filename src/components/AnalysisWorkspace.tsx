@@ -144,8 +144,8 @@ export function AnalysisWorkspace({ url, videoFile, fileName, analysis, event, o
 
       {detectionRate < 60 && (
         <div className="mb-4 rounded-xl border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-sm text-amber-200">
-          A person was only detected in {detectionRate}% of sampled frames. Measurements may be sparse — a closer, side-on, well-lit clip will give
-          better results.
+          You were detected in {detectionRate}% of the clip, and only that part is measured. If you run away from the camera, film from further along the
+          track so you stay large in the frame.
         </div>
       )}
 

@@ -61,16 +61,21 @@ function isSupported(q: Quantity, known: Quantity[]): boolean {
   return known.some((k) => k.unit === q.unit && Math.abs(Math.abs(k.value) - Math.abs(q.value)) <= tolerance)
 }
 
+const NUMBER_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+/** "one notch" in the evidence also supports "1 notch". */
+const spelledOut = (text: string): Quantity[] =>
+  NUMBER_WORDS.flatMap((word, i) => (new RegExp(`\\b${word}\\b`, 'i').test(text) ? [{ value: i + 1, unit: 'none' as const, decimals: 0, written: word }] : []))
+
 function knownQuantities(sources: Evidence[]): Quantity[] {
   const exact = (unit: Unit) => (value: number): Quantity => ({ value, unit, decimals: 0, written: '' })
-  return sources.flatMap((e) => [...e.texts.flatMap(quantities), ...(e.degrees ?? []).map(exact('deg')), ...(e.seconds ?? []).map(exact('s'))])
+  return sources.flatMap((e) => [...e.texts.flatMap((t) => [...quantities(t), ...spelledOut(t)]), ...(e.degrees ?? []).map(exact('deg')), ...(e.seconds ?? []).map(exact('s'))])
 }
 
 /** Claims AI text must never make, whatever the evidence says. */
 const PROHIBITED: { pattern: RegExp; reason: string }[] = [
   {
     pattern:
-      /\b(run|be|get|become|go|sprint)\s+faster\b|\bimprove (your )?(times?|speed|pb)\b|\bpersonal (best|record)\b|\bshave\b|\b(knock|take|cut|drop|lose)\b.{0,40}\b(off|from)\b.{0,20}\b(times?|pb|best|\d+\s?m)\b/i,
+      /\b(run|get|go|sprint)\s+faster\b|\byou(?:['’]ll| will| can| could| may| might)? (?:be|become) faster\b|\bimprove (your )?(times?|speed|pb)\b|\bpersonal (best|record)\b|\bshave\b|\b(knock|take|cut|drop|lose)\b.{0,40}\b(off|from)\b.{0,20}\b(times?|pb|best|\d+\s?m)\b/i,
     reason: 'promised a performance improvement',
   },
   { pattern: /\b(ideal|optimal|perfect|correct|proper|target)\s+(angle|range|position|lean|posture|knee|torso|value|degree)s?\b/i, reason: 'referred to an ideal or target value' },
@@ -93,16 +98,16 @@ const SAYS_UNKNOWN =
   /\b(?:cannot|can[’']?t|could(?:n[’']t| not)|not|isn[’']t|wasn[’']t|doesn[’']t|didn[’']t|unable|impossible|without|no way)\b[^.!?;]{0,60}\b(?:measur\w*|assess\w*|tell|judg\w*|determin\w*|calculat\w*|estimat\w*|show\w*|know\w*|available|support\w*|provid\w*|conclu\w*)\b|\bnot from\b/i
 
 const EXERCISE =
-  /\b(?:wall (?:drives?|drills?|sits?)|[abc]-?\s?skips?|skipping|high knees?|butt kicks?|sleds?|bounds?|bounding|plyometrics?|hurdle\w*|mini-?hurdles?|squats?|deadlifts?|lunges?|hip thrusts?|nordics?|hills?|falling starts?|block starts?|build-up runs?|(?:rhythm|acceleration) marks?|spacing tests?|set-position holds?|three-step pushes)\b/gi
+  /\b(?:wall (?:drives?|drills?|sits?)|[abc]-?\s?skips?|skipping|high knees?|butt kicks?|sleds?|bounds?|bounding|plyometrics?|hurdle\w*|mini-?hurdles?|squats?|deadlifts?|lunges?|hip thrusts?|nordics?|hills?|falling starts?|build-up runs?|(?:rhythm|acceleration) marks?|spacing tests?|set-position holds?|three-step pushes)\b/gi
 const DOSAGE = /\b(?:times|days|sessions?) (?:a|per|each|every) (?:week|day)\b|\b(?:sets?|reps?|repetitions?)\b/i
 const PRACTICE = /\b(?:try|do|practi[cs]e|practi[cs]ing|perform|use|add|rehears\w+|work on|train)\b[^.!?]{0,80}\b(?:drills?|cues?|exercises?|lead|leading)\b/i
 
 const normalize = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}.%°'/]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '')
 
-/** Splits into sentences without breaking decimals such as "1.47 s". */
+/** Splits into sentences without breaking decimals such as "1.47 s" or cutting "2." off a list item. */
 export function sentences(text: string): string[] {
   return text
-    .split(/(?<=[.!?])["”’)]*\s+|\n+/)
+    .split(/(?<=[.!?])(?<!(?:^|[\s:])\d{1,2}\.)["”’)]*\s+|\n+/)
     .map((s) => s.trim())
     .filter(Boolean)
 }
@@ -136,21 +141,30 @@ function checkSentence(raw: string, sources: Evidence[], known: Quantity[], supp
   return null
 }
 
+export interface RemovedSentence {
+  text: string
+  reason: string
+}
+
 /** Returns the first reason the text is not supported by the evidence, or null. */
 export function checkText(text: string, sources: Evidence[]): string | null {
-  return keepSupported(text, sources).removed[0] ?? null
+  return keepSupported(text, sources).removed[0]?.reason ?? null
 }
 
 /** Removes only the unsupported sentences and says why each was removed. */
-export function keepSupported(text: string, sources: Evidence[]): { text: string; removed: string[] } {
+export function keepSupported(text: string, sources: Evidence[]): { text: string; removed: RemovedSentence[] } {
   const known = knownQuantities(sources)
   const supplied = normalize(sources.flatMap((e) => e.texts).join(' . ')).replace(/ \. /g, ' ')
   const kept: string[] = []
-  const removed: string[] = []
-  for (const s of sentences(text)) {
-    const reason = checkSentence(s, sources, known, supplied)
-    if (reason) removed.push(reason)
-    else kept.push(s)
+  const removed: RemovedSentence[] = []
+  // Line by line, so that a list stays a list.
+  for (const line of text.split(/\n+/)) {
+    const good = sentences(line).filter((s) => {
+      const reason = checkSentence(s, sources, known, supplied)
+      if (reason) removed.push({ text: s, reason })
+      return !reason
+    })
+    if (good.length) kept.push(good.join(' '))
   }
-  return { text: kept.join(' '), removed }
+  return { text: kept.join('\n'), removed }
 }

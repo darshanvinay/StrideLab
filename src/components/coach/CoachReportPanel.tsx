@@ -3,6 +3,7 @@ import type { AnalysisSummary } from '../../analysis/types'
 import { generateCoachAnswer, type ConversationTurn } from '../../ai/coachChat'
 import { generateCoachReport } from '../../ai/coachReport'
 import { buildCoachMessages, MAX_NOTES_LENGTH, RACE_PHASES, type CoachContext } from '../../ai/prompt'
+import type { RemovedSentence } from '../../ai/factCheck'
 import { getCoachProvider } from '../../ai/providers'
 import { geminiVideoIssue } from '../../ai/providers/gemini'
 import { ProviderError, type ProviderStatus } from '../../ai/types'
@@ -14,6 +15,7 @@ import { AlertIcon, InfoIcon, RefreshIcon, ShieldIcon, SpinnerIcon, XIcon } from
 import { Button, Panel } from '../ui'
 import { CoachReportView } from './CoachReportView'
 import { OllamaSetupHelp } from './OllamaSetupHelp'
+import { RemovedSentences } from './RemovedSentences'
 
 type AiState =
   | { s: 'idle'; note?: string }
@@ -25,8 +27,7 @@ interface ChatEntry extends ConversationTurn {
   id: number
   citations?: string[]
   /** Sentences the fact check removed from this answer. */
-  removedCount?: number
-  limitations?: string[]
+  removed?: RemovedSentence[]
 }
 
 const SUGGESTED_QUESTIONS = [
@@ -165,8 +166,10 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
     const current = await check()
     if (current?.state !== 'ready') return
     const userEntry: ChatEntry = { id: ++chatIdRef.current, role: 'user', content: clean }
-    const history = chat.map(({ role, content }) => ({ role, content }))
-    setChat((items) => [...items, userEntry])
+    // A question that got no answer is asked again, not added a second time.
+    const answered = chat.at(-1)?.role === 'user' ? chat.slice(0, -1) : chat
+    const history = answered.map(({ role, content }) => ({ role, content }))
+    setChat([...answered, userEntry])
     setQuestion('')
     setChatError(null)
     setChatTokens(0)
@@ -181,7 +184,7 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
         onProgress: ({ tokens }) => setChatTokens(tokens),
       })
       if (!controller.signal.aborted) {
-        setChat((items) => [...items, { id: ++chatIdRef.current, role: 'assistant', content: answer.answer, citations: answer.citedObservationIds, limitations: answer.limitations, removedCount: answer.removed.length }])
+        setChat((items) => [...items, { id: ++chatIdRef.current, role: 'assistant', content: answer.answer, citations: answer.citedObservationIds, removed: answer.removed }])
       }
     } catch (err) {
       if (!controller.signal.aborted) setChatError(errorMessage(err, provider.model, provider.id))
@@ -298,7 +301,7 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
               <div>
                 <p className="text-ink-100">
                   {ai.tokens === 0 ? provider?.acceptsVideo ? 'Reviewing the clip and findings…' : 'Loading the model and reading the findings…' : 'Writing plain-language explanations…'}
-                  {ai.attempt > 1 && ' (retrying after malformed output)'}
+                  {ai.attempt > 1 && ' (correcting the first draft)'}
                 </p>
                 <p className="font-mono text-xs text-ink-400">
                   <Elapsed since={ai.startedAt} />{provider?.id === 'ollama' ? ` · ${ai.tokens} tokens · first run can take 10–60 s` : ' · video review can take a minute'}
@@ -342,8 +345,8 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
 
           {report && ai.s === 'done' && (
             <p className="border-t border-ink-700 pt-3 text-xs leading-relaxed text-ink-400">
-              Findings, evidence, timestamps and confidence are computed by StrideLab. Headlines and explanations were written by {provider?.model} in{' '}
-              {ai.seconds} s and checked against the measured data. Treat this as a starting point to discuss with a coach.
+              StrideLab measured the clip and chose the advice. {provider?.model} explained it in {ai.seconds} s, and the text was checked against the
+              measurements. Treat this as a starting point to discuss with a coach.
             </p>
           )}
 
@@ -362,10 +365,9 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
 
               {chat.length > 0 && <div className="mt-4 max-h-[520px] space-y-3 overflow-y-auto pr-1" aria-live="polite">{chat.map((entry) => (
                 <article key={entry.id} className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm leading-6 ${entry.role === 'user' ? 'ml-auto bg-gradient-to-r from-indigo-500 to-violet-500 text-white' : 'border border-white/8 bg-white/[.035] text-ink-200'}`}>
-                  <p>{entry.content}</p>
-                  {entry.citations && entry.citations.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{entry.citations.map((id) => { const o = coaching.observations.find((item) => item.id === id); return <button key={id} type="button" onClick={() => o && onSeek(o.keyTimesS[0] ?? o.interval.startS)} className="rounded-md border border-white/10 px-2 py-0.5 font-mono text-[10px] text-violet-200 hover:border-violet-300/30">{id}{o ? ` · ${o.title}` : ''}</button> })}</div>}
-                  {entry.removedCount ? <p className="mt-2 text-xs text-ink-400">{entry.removedCount === 1 ? 'One sentence was' : `${entry.removedCount} sentences were`} removed because StrideLab’s measurements did not support {entry.removedCount === 1 ? 'it' : 'them'}.</p> : null}
-                  {entry.limitations && entry.limitations.length > 0 && <p className="mt-2 text-xs text-ink-400">Limits: {entry.limitations.join(' ')}</p>}
+                  <p className="whitespace-pre-line">{entry.content}</p>
+                  {entry.citations && entry.citations.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{entry.citations.map((id) => { const o = coaching.observations.find((item) => item.id === id); return o && <button key={id} type="button" onClick={() => onSeek(o.keyTimesS[0] ?? o.interval.startS)} className="rounded-md border border-white/10 px-2 py-0.5 font-mono text-[10px] text-violet-200 hover:border-violet-300/30">{o.title}</button> })}</div>}
+                  {entry.removed && <RemovedSentences removed={entry.removed} />}
                 </article>
               ))}</div>}
 

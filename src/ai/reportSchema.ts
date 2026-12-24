@@ -1,28 +1,17 @@
 import { z } from 'zod'
 
 /**
- * Shape the model must return. The model does not choose or rank findings —
- * it writes plain-language explanations for observations computed by the
- * coaching analysis layer, referenced by id.
+ * Shape the model must return. The model does not choose the advice: it
+ * explains the coaching plan in plain words, or the measurements when the
+ * clip has no plan.
  */
 export const RawReportSchema = z.object({
-  /** 1–3 sentences on what this video lets StrideLab assess (and what not). */
-  assessmentSummary: z.string().trim().min(10).max(800),
-  explanations: z
-    .array(
-      z.object({
-        observationId: z.string().trim(),
-        headline: z.string().trim().min(3).max(120),
-        explanation: z.string().trim().min(10).max(700),
-        whyItMatters: z.string().trim().min(10).max(400),
-      }),
-    )
-    .max(8),
-  nextStep: z.object({
-    observationId: z.string().trim(),
-    focus: z.string().trim().min(5).max(300),
-  }),
-  limitations: z.array(z.string().trim().min(3).max(300)).max(5),
+  /** The main message to the athlete, 2–4 sentences. */
+  message: z.string().trim().min(10).max(1200),
+  /** What to do, as short steps in order. */
+  steps: z.array(z.string().trim().min(3).max(400)).min(1).max(8),
+  /** How the athlete can tell whether it worked. */
+  check: z.string().trim().min(5).max(600),
 })
 
 export type RawReport = z.infer<typeof RawReportSchema>
