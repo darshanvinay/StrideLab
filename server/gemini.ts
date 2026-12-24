@@ -42,7 +42,7 @@ export function buildGeminiRequest(payload: RequestPayload) {
   })
   if (!contents.length) throw new Error('A user message is required.')
   if (payload.video) {
-    if (!['video/mp4', 'video/webm', 'video/mov', 'video/mpeg'].includes(payload.video.mimeType)) throw new Error('Unsupported video format.')
+    if (!['video/mp4', 'video/webm', 'video/quicktime', 'video/mpeg'].includes(payload.video.mimeType)) throw new Error('Unsupported video format.')
     if (!/^[A-Za-z0-9+/]*={0,2}$/.test(payload.video.data) || Buffer.byteLength(payload.video.data, 'base64') > MAX_VIDEO_BYTES) throw new Error('Video exceeds the AI upload limit or is malformed.')
     // Gemini's video guide recommends placing video before the accompanying text.
     contents[0].parts.unshift({ inlineData: { mimeType: payload.video.mimeType, data: payload.video.data } })
@@ -50,7 +50,8 @@ export function buildGeminiRequest(payload: RequestPayload) {
   return {
     systemInstruction: system ? { parts: [{ text: system }] } : undefined,
     contents,
-    generationConfig: { responseMimeType: 'application/json', responseSchema: payload.schema, maxOutputTokens: 4096 },
+    // `responseFormat` takes standard JSON Schema. The older `responseSchema` rejects keywords such as additionalProperties.
+    generationConfig: { responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: payload.schema } }, maxOutputTokens: 4096 },
   }
 }
 

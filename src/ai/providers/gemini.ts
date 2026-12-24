@@ -4,7 +4,7 @@ export const MAX_GEMINI_VIDEO_BYTES = 12 * 1024 * 1024
 
 function videoMime(file: File): string | null {
   const type = file.type.toLowerCase()
-  if (['video/mp4', 'video/webm', 'video/quicktime', 'video/mpeg'].includes(type)) return type === 'video/quicktime' ? 'video/mov' : type
+  if (['video/mp4', 'video/webm', 'video/quicktime', 'video/mpeg'].includes(type)) return type
   return null
 }
 
