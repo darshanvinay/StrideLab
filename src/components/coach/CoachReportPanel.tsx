@@ -4,7 +4,7 @@ import { generateCoachAnswer, type ConversationTurn } from '../../ai/coachChat'
 import { generateCoachReport } from '../../ai/coachReport'
 import { buildCoachMessages, MAX_NOTES_LENGTH, RACE_PHASES, type CoachContext } from '../../ai/prompt'
 import { getCoachProvider } from '../../ai/providers'
-import { MAX_GEMINI_VIDEO_BYTES } from '../../ai/providers/gemini'
+import { geminiVideoIssue } from '../../ai/providers/gemini'
 import { ProviderError, type ProviderStatus } from '../../ai/types'
 import { ReportFormatError, type ValidatedReport } from '../../ai/validateReport'
 import { analyzeCoaching } from '../../coaching/analyzeCoaching'
@@ -46,7 +46,7 @@ function Elapsed({ since }: { since: number }) {
 
 function errorMessage(err: unknown, model: string, providerId: string): string {
   if (err instanceof ProviderError) {
-    if (providerId !== 'ollama') return err.message
+    if (providerId !== 'ollama') return err.kind === 'truncated' ? `${err.message} Please try again.` : err.message
     switch (err.kind) {
       case 'unreachable':
         return 'Lost the connection to Ollama. Make sure it is still running and try again.'
@@ -93,7 +93,7 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
   const context = useMemo<CoachContext>(() => ({ racePhase, notes }), [racePhase, notes])
   const canExplain = coaching.observations.length > 0
   const needsVideoConsent = provider?.acceptsVideo === true
-  const videoFitsAiLimit = videoFile.size <= MAX_GEMINI_VIDEO_BYTES
+  const videoIssue = needsVideoConsent ? geminiVideoIssue(videoFile) : null
 
   const check = useCallback(async () => {
     if (!provider) return null
@@ -128,7 +128,7 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
 
   const generate = useCallback(async () => {
     if (!provider) return
-    if (provider.acceptsVideo && (!cloudVideoConsent || !videoFitsAiLimit)) return
+    if (provider.acceptsVideo && (!cloudVideoConsent || videoIssue !== null)) return
     const current = await check()
     if (current?.state !== 'ready') return
     reportAbortRef.current?.abort()
@@ -140,7 +140,7 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
     try {
       const report = await generateCoachReport(provider, coaching, requestContext, {
         signal: controller.signal,
-        video: provider.acceptsVideo ? videoFile : undefined,
+        video: provider.acceptsVideo ? { file: videoFile, durationS: analysis.durationMs / 1000 } : undefined,
         onProgress: (p) => setAi({ s: 'generating', tokens: p.tokens, attempt: p.attempt, startedAt }),
       })
       if (!controller.signal.aborted) setAi({ s: 'done', report, seconds: Math.round((Date.now() - startedAt) / 1000), context: requestContext })
@@ -150,7 +150,7 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
       if (err instanceof ProviderError && (err.kind === 'unreachable' || err.kind === 'model-missing')) void check()
       setAi({ s: 'error', message: errorMessage(err, provider.model, provider.id) })
     }
-  }, [check, coaching, context, provider, cloudVideoConsent, videoFitsAiLimit, videoFile])
+  }, [check, coaching, context, provider, cloudVideoConsent, videoIssue, videoFile, analysis.durationMs])
 
   // A local model gets no video, so its first report starts by itself. Sending a clip always takes a button press.
   useEffect(() => {
@@ -177,7 +177,7 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
     try {
       const answer = await generateCoachAnswer(provider, coaching, context, history, clean, {
         signal: controller.signal,
-        video: provider.acceptsVideo ? videoFile : undefined,
+        video: provider.acceptsVideo ? { file: videoFile, durationS: analysis.durationMs / 1000 } : undefined,
         onProgress: ({ tokens }) => setChatTokens(tokens),
       })
       if (!controller.signal.aborted) {
@@ -243,7 +243,7 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
                   <p className="font-medium text-violet-100">Gemini video review</p>
                   <p className="mt-1">If you agree, pressing the button below sends this clip, the findings and your notes through StrideLab’s server to Google Gemini. Each follow-up question sends the clip again. The video is not saved by StrideLab. Google’s free tier may use submitted content to improve its products.</p>
                   <label className="mt-2 flex cursor-pointer items-start gap-2"><input type="checkbox" checked={cloudVideoConsent} onChange={(event) => setCloudVideoConsent(event.target.checked)} className="mt-1 accent-violet-400" /><span>I agree to send this clip to Gemini for the explanation and chat.</span></label>
-                  {!videoFitsAiLimit && <p className="mt-2 text-amber-300">This clip is over the 12 MB AI upload limit. Trim or compress it to enable Gemini; local measurements remain available.</p>}
+                  {videoIssue && <p className="mt-2 text-amber-300">{videoIssue}</p>}
                 </div>
               )}
               <label className="block">
@@ -266,7 +266,7 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
                   <XIcon width={16} height={16} /> Cancel
                 </Button>
               ) : (
-                <Button variant="primary" className="w-full py-2.5" onClick={generate} disabled={!canExplain || checking || (status !== null && !ready) || (needsVideoConsent && (!cloudVideoConsent || !videoFitsAiLimit))}>
+                <Button variant="primary" className="w-full py-2.5" onClick={generate} disabled={!canExplain || checking || (status !== null && !ready) || (needsVideoConsent && (!cloudVideoConsent || videoIssue !== null))}>
                   {report ? <RefreshIcon width={16} height={16} /> : null}
                   {report ? 'Regenerate AI explanation' : 'Explain with AI coach'}
                 </Button>

@@ -36,9 +36,9 @@ After analysis, StrideLab can explain its supported measurements with Gemini. Vi
 
 1. Create a Gemini API key in Google AI Studio.
 2. Copy `.env.example` to `.env.local` and set `GEMINI_API_KEY` there. Do not use a `VITE_` prefix on the key.
-3. Run `npm run dev`. After analyzing a clip, approve sending that clip to Gemini in the coaching panel.
+3. Run `npm run dev`. If it was already running, stop it and start it again so it reads the new key. After analyzing a clip, approve sending that clip to Gemini in the coaching panel.
 
-The default [`gemini-3.5-flash-lite` model](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) supports video and is listed on [Google's free tier](https://ai.google.dev/gemini-api/docs/pricing), subject to your project's eligibility and rate limits. Change `VITE_GEMINI_MODEL` to another video-capable model if needed. The server route is available at `/api/coach` in Vite development/preview and as `api/coach.ts` on a compatible Node serverless deployment. Configure `GEMINI_API_KEY` and `VITE_GEMINI_MODEL` on the deployment host. AI uploads are capped at 12 MB, independently of the 50 MB local analysis limit.
+The default [`gemini-3.5-flash-lite` model](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) supports video and is listed on [Google's free tier](https://ai.google.dev/gemini-api/docs/pricing), subject to your project's eligibility and rate limits. Change `VITE_GEMINI_MODEL` to another video-capable model if needed. The server route is available at `/api/coach` in Vite development/preview and as `api/coach.ts` on a compatible Node serverless deployment. Configure `GEMINI_API_KEY` and `VITE_GEMINI_MODEL` on the deployment host. The server prints the token count of each request, which is what Google bills on a paid tier. AI uploads are capped at 12 MB, independently of the 50 MB local analysis limit.
 
 ### Local Ollama setup
 
@@ -103,6 +103,6 @@ To use Ollama in production, build with `VITE_AI_PROVIDER=ollama` and point `VIT
 - Measurements exist only at analyzed frames. During playback the overlay shows the nearest one, without interpolation.
 - Up to four people are detected and the one crouching or running is followed. In busy scenes this can still pick someone other than the athlete.
 - Far-side limbs in side-on footage are often occluded, so those measurements are frequently low confidence or unavailable.
-- The coaching library covers block starts and acceleration. Top speed gets measurements but no plan yet. Gemini's default video sampling may miss fast sprint-start moments; event-focused frames and a richer evidence package belong to the next stage.
+- The coaching library covers block starts and acceleration. Top speed gets measurements but no plan yet. Gemini is asked to look at 24 frames per second, the most it accepts, and fewer in clips over 20 seconds. That is still less than the up to 60 StrideLab measures, so a very short moment can fall between frames.
 - Anthropic Claude and image-frame extraction have not been added yet.
 - Codec support depends on the browser (for example, HEVC `.mov` from iPhones won't decode in most desktop Chrome builds).

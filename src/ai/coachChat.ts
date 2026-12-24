@@ -2,8 +2,8 @@ import { z } from 'zod'
 import type { CoachingAnalysis } from '../coaching/types'
 import { clipEvidence, observationEvidence, planEvidence, type Evidence } from './evidence'
 import { keepSupported } from './factCheck'
-import { buildCoachPayload, PLAN_ID, type CoachContext } from './prompt'
-import type { ChatMessage, CoachProvider, GenerateProgress } from './types'
+import { buildCoachPayload, PLAN_ID, VIDEO_RULES, type CoachContext } from './prompt'
+import type { ChatMessage, CoachProvider, CoachVideo, GenerateProgress } from './types'
 import { extractJson, ReportFormatError } from './validateReport'
 
 /** Extra limitations are cut, because a long list is no reason to lose a good answer. */
@@ -58,10 +58,11 @@ export function buildCoachChatMessages(
   context: CoachContext,
   history: ConversationTurn[],
   question: string,
+  withVideo = false,
 ): ChatMessage[] {
   const recent = history.slice(-8).map((turn) => ({ role: turn.role, content: turn.content }) satisfies ChatMessage)
   return [
-    { role: 'system', content: CHAT_SYSTEM },
+    { role: 'system', content: withVideo ? `${CHAT_SYSTEM}\n\n${VIDEO_RULES}` : CHAT_SYSTEM },
     { role: 'user', content: `Structured StrideLab analysis:\n${JSON.stringify(buildCoachPayload(coaching, context), null, 2)}` },
     { role: 'assistant', content: 'I will answer only from these observations and their stated limitations.' },
     ...recent,
@@ -95,10 +96,10 @@ export async function generateCoachAnswer(
   context: CoachContext,
   history: ConversationTurn[],
   question: string,
-  options: { signal: AbortSignal; onProgress?: (progress: GenerateProgress) => void; video?: File },
+  options: { signal: AbortSignal; onProgress?: (progress: GenerateProgress) => void; video?: CoachVideo },
 ): Promise<CoachAnswer> {
   const text = await provider.generate(
-    { messages: buildCoachChatMessages(coaching, context, history, question), schema: ANSWER_JSON_SCHEMA, video: options.video },
+    { messages: buildCoachChatMessages(coaching, context, history, question, options.video !== undefined), schema: ANSWER_JSON_SCHEMA, video: options.video },
     options,
   )
   return validateCoachAnswer(extractJson(text), coaching)

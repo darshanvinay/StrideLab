@@ -71,7 +71,9 @@ describe('AI coach report pipeline', () => {
       limitations: [],
     })
     const provider = fakeProvider([() => 'Sure! {"assessmentSummary": "oops"', () => good])
-    const report = await generateCoachReport(provider, coaching, ctx, { signal: new AbortController().signal })
+    const report = await generateCoachReport(provider, coaching, ctx, { signal: new AbortController().signal, video: { file: new File(['x'], 'a.mp4'), durationS: 3 } })
+    // The retry only fixes the format, so the clip goes out once.
+    expect(provider.requests.map((r) => r.video !== undefined)).toEqual([true, false])
     expect(provider.requests).toHaveLength(2)
     expect(provider.requests[1].messages.at(-1)?.content).toMatch(/did not contain a JSON object|not valid JSON|did not match/)
     expect(report.nextStep).not.toBeNull()

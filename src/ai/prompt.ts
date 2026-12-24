@@ -48,6 +48,9 @@ Strict rules:
 6. Use simple words. Avoid jargon such as "kinematics", "sagittal" or "flexion".
 7. Respond with JSON only, matching the provided schema.`
 
+/** Added when the clip itself is sent along, so the model doesn't measure from it. */
+export const VIDEO_RULES = `The athlete's clip is attached. Times in the analysis match the clip's own time. Use the clip only to describe the moments in the analysis in words the athlete will recognize. Do not measure, estimate or count anything from the clip, do not add technique findings that are not in the analysis, and follow the analysis if the two seem to disagree. Do not describe anyone's looks or say who they are.`
+
 const PHASE_TEXT: Record<ContextPhase, string> = {
   unsure: 'not specified',
   'block-start': 'block start',
@@ -108,9 +111,9 @@ export function buildCoachPayload(coaching: CoachingAnalysis, context: CoachCont
   }
 }
 
-export function buildCoachMessages(coaching: CoachingAnalysis, context: CoachContext): ChatMessage[] {
+export function buildCoachMessages(coaching: CoachingAnalysis, context: CoachContext, withVideo = false): ChatMessage[] {
   return [
-    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'system', content: withVideo ? `${SYSTEM_PROMPT}\n\n${VIDEO_RULES}` : SYSTEM_PROMPT },
     { role: 'user', content: `StrideLab analysis:\n${JSON.stringify(buildCoachPayload(coaching, context), null, 2)}` },
   ]
 }
