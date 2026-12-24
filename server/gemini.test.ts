@@ -17,7 +17,13 @@ describe('Gemini server request', () => {
     expect(body.systemInstruction?.parts[0].text).toContain('supplied evidence')
     expect(body.contents[0].parts[0]).toMatchObject({ inlineData: { mimeType: 'video/mp4' } })
     expect(body.contents[0].parts[1]).toEqual({ text: 'Explain O1.' })
-    expect(body.generationConfig.responseMimeType).toBe('application/json')
+    expect(body.generationConfig.responseFormat.text).toEqual({ mimeType: 'APPLICATION_JSON', schema: base.schema })
+    expect(body.generationConfig).not.toHaveProperty('responseSchema')
+  })
+
+  it('accepts iPhone MOV clips under the type Google lists', () => {
+    const body = buildGeminiRequest({ ...base, video: { mimeType: 'video/quicktime', data: 'abcd' } })
+    expect(body.contents[0].parts[0]).toMatchObject({ inlineData: { mimeType: 'video/quicktime' } })
   })
 
   it('rejects malformed media and oversized context before calling Gemini', () => {
