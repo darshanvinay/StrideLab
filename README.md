@@ -1,6 +1,6 @@
 # StrideLab
 
-In-browser sprint video analysis. Upload a short clip, run MediaPipe Pose Landmarker on it locally, and review a skeleton overlay with estimated 2D joint angles frame by frame. Fixed rules compare a block start with published sprint data and pick one thing to work on, with a cue and a drill. Videos are processed in the browser and are sent to Google Gemini only when the athlete agrees to an AI explanation.
+In-browser sprint video analysis. Upload a short clip, run MediaPipe Pose Landmarker on it locally, and review a skeleton overlay with estimated 2D joint angles frame by frame. Fixed rules compare a block start with published sprint data and pick one thing to work on, with a cue and a drill. Videos are processed in the browser and are sent to Google Gemini only when the athlete agrees and asks for an AI explanation.
 
 ## Getting started
 
@@ -30,7 +30,7 @@ Each measurement's confidence is the lowest MediaPipe visibility (capped by pres
 
 ## AI coach report
 
-After analysis, StrideLab can explain its supported measurements with Gemini. Video is sent to Google only after the athlete checks the consent box. The API key stays on the server. If Gemini is unavailable, the deterministic measurements and observations remain visible. Local [Ollama](https://ollama.com) with Qwen3 remains optional.
+After analysis, StrideLab can explain its supported measurements with Gemini. Video is sent to Google only after the athlete checks the consent box and presses the button. Each follow-up question sends it again. The API key stays on the server. If Gemini is unavailable, the deterministic measurements and observations remain visible. Local [Ollama](https://ollama.com) with Qwen3 remains optional.
 
 ### Gemini setup (default)
 
@@ -85,7 +85,7 @@ The report has three layers. Only the last one uses AI.
    - *Coaching plan:* `startPlan.ts` compares the "set" position and first steps with published values and picks one entry from `library.ts` (fix, likely cause, cue, drill, next check, sources). If nothing differs clearly, it gives a practice session instead of an invented fault. The entries have not been reviewed by a qualified coach yet, and the reference values describe elite male finalists.
    - *Acceleration:* `accelerationPlan.ts` checks the later steps for a torso that comes up too soon, all at once, or not at all, and for step rate. Rules that depend on the step number need a visible start and an unbroken step count. Step rate does not depend on the camera angle, so it also works for oblique clips.
    - *Noise thresholds:* a difference must exceed typical 2D pose error (for example, 10° between left and right knee, consistent across neighbouring steps). Whole-clip medians and ranges are never used as findings.
-3. **AI explanation** (`src/ai/`, optional): Gemini receives the consented clip plus StrideLab's observations and coaching plan; Ollama receives the observations and plan only. The model explains the plan and may not replace it. This stage retains the existing evidence-based report and chat rules. `validateReport.ts` removes angles or times absent from the cited observation, performance promises, ideal values, scores, and unsupported cues or drills.
+3. **AI explanation** (`src/ai/`, optional): Gemini receives the consented clip plus StrideLab's observations and coaching plan; Ollama receives the observations and plan only. The model explains the plan and may not replace it. This stage retains the existing evidence-based report and chat rules. `factCheck.ts` compares every number and unit with the cited evidence, and removes claims about things StrideLab does not measure, performance promises, ideal values, scores, and drills that are not in the coaching plan. In chat only the unsupported sentences are removed. It checks wording, so it can miss a false statement without a number.
 
 ### Deployment
 

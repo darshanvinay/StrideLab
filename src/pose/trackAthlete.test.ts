@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { syntheticRunner } from '../coaching/__fixtures__/syntheticRunner'
 import type { PoseLandmark } from '../types'
-import { bodyFrom, chooseAthlete, followAthlete, regionAround, toImageLandmarks } from './trackAthlete'
+import { bodyFrom, chooseAthlete, dropIsolatedPoses, followAthlete, regionAround, toImageLandmarks } from './trackAthlete'
 
 const W = 1000
 const H = 1000
@@ -43,5 +43,13 @@ describe('choosing and following the athlete', () => {
     expect(region.x + region.width).toBeLessThanOrEqual(W)
     const [p] = toImageLandmarks([{ x: 0.5, y: 0.5, z: 0, visibility: 1 }], { x: 100, y: 200, width: 400, height: 600 }, W, H)
     expect(p).toMatchObject({ x: 0.3, y: 0.5 })
+  })
+
+  it('drops a detection that appears briefly long after the athlete has left', () => {
+    const at = (ms: number, seen: boolean) => ({ timeMs: ms, landmarks: seen ? crouched : null })
+    const run = Array.from({ length: 10 }, (_, i) => at(i * 33, i !== 4))
+    const frames = [...run, at(1000, false), at(2000, true), at(2033, false)]
+    expect(dropIsolatedPoses(frames).map((f) => !!f.landmarks)).toEqual([...run.map((f) => !!f.landmarks), false, false, false])
+    expect(dropIsolatedPoses([at(0, true), at(1000, true)]).every((f) => f.landmarks)).toBe(true)
   })
 })

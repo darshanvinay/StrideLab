@@ -1,5 +1,5 @@
 import type { AnalysisResult, AnalyzedFrame, PoseLandmark } from '../types'
-import { bodyFrom, chooseAthlete, followAthlete, regionAround, toImageLandmarks, type Region, type TrackedBody } from './trackAthlete'
+import { bodyFrom, chooseAthlete, dropIsolatedPoses, followAthlete, regionAround, toImageLandmarks, type Region, type TrackedBody } from './trackAthlete'
 import { createPoseLandmarker, type LoadedLandmarker } from './poseLandmarker'
 
 /** Upper bound on frames analyzed per clip, to keep long uploads responsive. */
@@ -261,13 +261,14 @@ export async function analyzeVideo(url: string, options: AnalyzeOptions): Promis
       )
     }
 
+    const kept = dropIsolatedPoses(frames)
     return {
-      frames,
+      frames: kept,
       sampleIntervalMs: intervalMs,
       durationMs,
       videoWidth: w,
       videoHeight: h,
-      framesWithPose,
+      framesWithPose: kept.filter((f) => f.landmarks).length,
     }
   } finally {
     loaded.landmarker.close()

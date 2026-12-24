@@ -1,4 +1,5 @@
 import type { CoachingAnalysis } from '../coaching/types'
+import { clipEvidence } from './evidence'
 import { buildCoachMessages, type CoachContext } from './prompt'
 import { REPORT_JSON_SCHEMA } from './reportSchema'
 import type { CoachProvider, GenerateProgress } from './types'
@@ -32,7 +33,7 @@ export async function generateCoachReport(
       { signal, onProgress: (p) => onProgress?.({ ...p, attempt }) },
     )
     try {
-      return validateReport(parseRawReport(text), coaching.observations)
+      return validateReport(parseRawReport(text), coaching.observations, clipEvidence(coaching))
     } catch (err) {
       if (!(err instanceof ReportFormatError)) throw err
       lastError = err

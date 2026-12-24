@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { VIDEO_PRIVACY_NOTE } from './ai/privacy'
 import { AnalysisProgress } from './components/AnalysisProgress'
 import { AnalysisWorkspace } from './components/AnalysisWorkspace'
 import { EventSelector } from './components/EventSelector'
@@ -110,7 +111,7 @@ function AnalyzeApp() {
       ) : (
         <div className="mx-auto max-w-7xl">
           <div className="mb-8 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-            <div><p className="section-kicker">Analysis workspace</p><h1 className="mt-3 text-3xl font-semibold tracking-[-.035em] text-white sm:text-4xl">Turn your sprint video into evidence.</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-ink-300">Upload a short side-view clip to map body landmarks, inspect supported measurements, and get one clear thing to work on. Your clip is analyzed in your browser and is sent to Google Gemini only if you agree to an AI explanation.</p></div>
+            <div><p className="section-kicker">Analysis workspace</p><h1 className="mt-3 text-3xl font-semibold tracking-[-.035em] text-white sm:text-4xl">Turn your sprint video into evidence.</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-ink-300">Upload a short side-view clip to map body landmarks, inspect supported measurements, and get one clear thing to work on. Your clip is analyzed in your browser. {VIDEO_PRIVACY_NOTE}</p></div>
             <WorkflowHeader active={video ? 2 : 1} compact />
           </div>
 

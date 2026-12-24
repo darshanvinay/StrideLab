@@ -1,4 +1,5 @@
 import { CheckIcon, InfoIcon, RunnerIcon, ShieldIcon, UploadIcon, VideoIcon } from './icons'
+import { VIDEO_PRIVACY_NOTE } from '../ai/privacy'
 import { SiteLink, type SitePath } from './SiteChrome'
 
 const steps = [
@@ -6,7 +7,7 @@ const steps = [
   ['02','Upload','Choose a short sprint clip. Your browser processes it on your device.'],
   ['03','Detect','MediaPipe identifies body landmarks in every video frame and follows one athlete.'],
   ['04','Measure','StrideLab calculates supported joint angles, torso lean, timing, and repeatable step moments.'],
-  ['05','Coach','Fixed rules compare you with published sprint data and pick one fix, a cue and a drill. AI explanations are optional: Gemini receives your clip only if you agree.'],
+  ['05','Coach',`Fixed rules compare you with published sprint data and pick one fix, a cue and a drill. ${VIDEO_PRIVACY_NOTE}`],
   ['06','Review','Use timestamps and limitations to discuss the evidence with your coach.'],
 ]
 

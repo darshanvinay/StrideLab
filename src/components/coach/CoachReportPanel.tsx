@@ -24,6 +24,8 @@ type AiState =
 interface ChatEntry extends ConversationTurn {
   id: number
   citations?: string[]
+  /** Sentences the fact check removed from this answer. */
+  removedCount?: number
   limitations?: string[]
 }
 
@@ -111,7 +113,11 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
     const controller = new AbortController()
     provider
       .checkStatus(controller.signal)
-      .then(setStatus)
+      .then((result) => {
+        setStatus(result)
+        // Setup details help whoever runs the server, not the athlete.
+        if ('detail' in result && result.state !== 'ready' && result.detail) console.info(`[StrideLab] AI coach: ${result.detail}`)
+      })
       .catch(() => {})
     return () => {
       controller.abort()
@@ -146,12 +152,12 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
     }
   }, [check, coaching, context, provider, cloudVideoConsent, videoFitsAiLimit, videoFile])
 
-  // Generate the first assistant report once the provider is ready and any cloud-video consent is given.
+  // A local model gets no video, so its first report starts by itself. Sending a clip always takes a button press.
   useEffect(() => {
-    if (status?.state !== 'ready' || !canExplain || ai.s !== 'idle' || autoRequestedRef.current || (needsVideoConsent && (!cloudVideoConsent || !videoFitsAiLimit))) return
+    if (status?.state !== 'ready' || !canExplain || ai.s !== 'idle' || autoRequestedRef.current || needsVideoConsent) return
     autoRequestedRef.current = true
     void generate()
-  }, [status?.state, canExplain, ai.s, generate, needsVideoConsent, cloudVideoConsent, videoFitsAiLimit])
+  }, [status?.state, canExplain, ai.s, generate, needsVideoConsent])
 
   const askCoach = async (text: string) => {
     const clean = text.trim()
@@ -175,7 +181,7 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
         onProgress: ({ tokens }) => setChatTokens(tokens),
       })
       if (!controller.signal.aborted) {
-        setChat((items) => [...items, { id: ++chatIdRef.current, role: 'assistant', content: answer.answer, citations: answer.citedObservationIds, limitations: answer.limitations }])
+        setChat((items) => [...items, { id: ++chatIdRef.current, role: 'assistant', content: answer.answer, citations: answer.citedObservationIds, limitations: answer.limitations, removedCount: answer.removed.length }])
       }
     } catch (err) {
       if (!controller.signal.aborted) setChatError(errorMessage(err, provider.model, provider.id))
@@ -232,11 +238,11 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
 
           {provider ? (
             <>
-              {needsVideoConsent && (
+              {needsVideoConsent && ready && (
                 <div className="rounded-xl border border-violet-300/20 bg-violet-400/5 p-3 text-xs leading-5 text-ink-300">
                   <p className="font-medium text-violet-100">Gemini video review</p>
-                  <p className="mt-1">With your permission, this clip and the computed findings are sent through StrideLab’s server to Google Gemini. The video is not saved by StrideLab. Google’s free tier may use submitted content to improve its products.</p>
-                  <label className="mt-2 flex cursor-pointer items-start gap-2"><input type="checkbox" checked={cloudVideoConsent} onChange={(event) => setCloudVideoConsent(event.target.checked)} className="mt-1 accent-violet-400" /><span>Send this clip to Gemini for AI explanation and chat.</span></label>
+                  <p className="mt-1">If you agree, pressing the button below sends this clip, the findings and your notes through StrideLab’s server to Google Gemini. Each follow-up question sends the clip again. The video is not saved by StrideLab. Google’s free tier may use submitted content to improve its products.</p>
+                  <label className="mt-2 flex cursor-pointer items-start gap-2"><input type="checkbox" checked={cloudVideoConsent} onChange={(event) => setCloudVideoConsent(event.target.checked)} className="mt-1 accent-violet-400" /><span>I agree to send this clip to Gemini for the explanation and chat.</span></label>
                   {!videoFitsAiLimit && <p className="mt-2 text-amber-300">This clip is over the 12 MB AI upload limit. Trim or compress it to enable Gemini; local measurements remain available.</p>}
                 </div>
               )}
@@ -270,14 +276,13 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
               )}
               <p className="flex gap-2 text-xs leading-relaxed text-ink-400">
                 <ShieldIcon width={14} height={14} className="mt-0.5 shrink-0 text-lime-accent" />
-                StrideLab computes the measurements. {provider.id === 'ollama' ? 'The local model receives the findings only.' : 'Gemini receives the clip and findings after your permission; numerical claims remain checked against StrideLab measurements.'}
+                StrideLab computes the measurements. {provider.id === 'ollama' ? 'The local model receives the findings only, and its text is checked against them.' : 'AI text is checked against them, and unsupported sentences are removed. The check can still miss mistakes.'}
               </p>
             </>
           ) : (
             <p className="flex gap-2 text-xs leading-relaxed text-ink-400">
               <InfoIcon width={14} height={14} className="mt-0.5 shrink-0" />
-              Plain-language AI explanations need a local model and aren’t enabled in this deployment. The findings below are computed directly from your
-              video.
+              AI explanations are not available here. Everything in this report is computed directly from your video.
             </p>
           )}
         </div>
@@ -331,8 +336,9 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
             }
           />
 
-          {provider?.id === 'gemini' && status?.state === 'disabled' && <p className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-xs text-amber-200">{status.detail} The computed video analysis is still available.</p>}
-          {provider?.id === 'gemini' && status?.state === 'unreachable' && <p className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-xs text-amber-200">{status.detail ?? 'The AI server is unavailable.'} The computed video analysis is still available.</p>}
+          {provider?.id === 'gemini' && (status?.state === 'disabled' || status?.state === 'unreachable') && (
+            <p className="text-xs text-ink-400">The AI coach is not available right now. Your report above does not need it.</p>
+          )}
 
           {report && ai.s === 'done' && (
             <p className="border-t border-ink-700 pt-3 text-xs leading-relaxed text-ink-400">
@@ -358,6 +364,7 @@ export function CoachReportPanel({ analysis, measurements, summary, videoFile, o
                 <article key={entry.id} className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm leading-6 ${entry.role === 'user' ? 'ml-auto bg-gradient-to-r from-indigo-500 to-violet-500 text-white' : 'border border-white/8 bg-white/[.035] text-ink-200'}`}>
                   <p>{entry.content}</p>
                   {entry.citations && entry.citations.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{entry.citations.map((id) => { const o = coaching.observations.find((item) => item.id === id); return <button key={id} type="button" onClick={() => o && onSeek(o.keyTimesS[0] ?? o.interval.startS)} className="rounded-md border border-white/10 px-2 py-0.5 font-mono text-[10px] text-violet-200 hover:border-violet-300/30">{id}{o ? ` · ${o.title}` : ''}</button> })}</div>}
+                  {entry.removedCount ? <p className="mt-2 text-xs text-ink-400">{entry.removedCount === 1 ? 'One sentence was' : `${entry.removedCount} sentences were`} removed because StrideLab’s measurements did not support {entry.removedCount === 1 ? 'it' : 'them'}.</p> : null}
                   {entry.limitations && entry.limitations.length > 0 && <p className="mt-2 text-xs text-ink-400">Limits: {entry.limitations.join(' ')}</p>}
                 </article>
               ))}</div>}

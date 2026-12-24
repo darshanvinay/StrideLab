@@ -1,3 +1,4 @@
+import { VIDEO_PRIVACY_NOTE } from '../ai/privacy'
 import type { ReactNode } from 'react'
 import { CheckIcon, LogoMark, ShieldIcon } from './icons'
 
@@ -59,7 +60,7 @@ export function AppShell({ step, children }: { step: WorkflowStep; children: Rea
           <div className="mb-1.5 flex items-center gap-1.5 font-medium text-ink-300">
             <ShieldIcon width={14} height={14} className="text-lime-accent" /> Private by design
           </div>
-          Videos are processed in your browser. They are sent to Google Gemini only if you agree to an AI explanation.
+          Videos are processed in your browser. {VIDEO_PRIVACY_NOTE}
         </div>
       </aside>
 

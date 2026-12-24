@@ -1,3 +1,4 @@
+import { USABLE_MAX_YAW } from '../metrics/cameraAngle'
 import { estimateViewpoint } from '../analysis/summarizeAnalysis'
 import type { AnalysisResult, FrameMeasurements } from '../types'
 import {
@@ -81,7 +82,15 @@ export function analyzeCoaching(analysis: AnalysisResult, measurements: FrameMea
   const canCompareSides = canSegmentPhases && perSide('left') >= 2 && perSide('right') >= 2
 
   // What the video allows us to assess.
-  if (viewpoint === 'side-on') canAssess.push('The camera is side-on, which suits 2D angle estimates.')
+  // The view can change as the athlete runs past or away, so the whole-clip view alone would claim too much.
+  const angled = steps.filter((s) => s.cameraYaw !== null && s.cameraYaw > USABLE_MAX_YAW)
+  if (viewpoint === 'side-on') {
+    canAssess.push(angled.length ? 'The camera is side-on for part of the clip, which suits 2D angle estimates.' : 'The camera is side-on, which suits 2D angle estimates.')
+    if (angled.length) {
+      const which = angled.length === 1 ? `step ${angled[0].step}` : `${angled.length} of ${steps.length} steps`
+      cannotAssess.push(`At ${which} the camera no longer saw you from the side, so body angles there are not judged.`)
+    }
+  }
   else if (viewpoint === 'oblique') cannotAssess.push('The camera is at an angle to the lane, so angles are less accurate.')
   else if (viewpoint === 'front-or-back') cannotAssess.push('The camera faces you from the front or back, so knee, hip and torso angles can’t be judged.')
   if (viewpoint !== 'side-on') advice.add('Film from the side: camera perpendicular to the lane, at hip height, about 8–12 m away.')
