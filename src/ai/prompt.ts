@@ -1,4 +1,6 @@
 import type { CoachingAnalysis, CoachingPlan, ContextPhase } from '../coaching/types'
+import type { RemovedSentence } from './factCheck'
+import { PLAN_ID } from './plainIds'
 import type { ChatMessage } from './types'
 
 export const RACE_PHASES: { id: ContextPhase; label: string }[] = [
@@ -29,27 +31,38 @@ const DEFINITIONS = {
   interpretationJustified: 'Whether StrideLab’s rules found enough evidence to draw a coaching interpretation. If false, only describe what was measured.',
 }
 
-const SYSTEM_PROMPT = `You are a friendly, careful sprint coach explaining video-analysis results to an 18-year-old track athlete.
+export const WRITING_RULES = `Write for an athlete of any level who has never read a biomechanics paper:
+- Talk to them as "you", in short everyday sentences. Be warm and direct, without hype.
+- Say what a position looks like or feels like instead of quoting angles. Use at most one angle in the whole answer, and none is fine.
+- Never show ids or field names such as "PLAN", "O1" or "coachingPlan". Say "your plan" instead.
 
-StrideLab has already analyzed the video with fixed rules and produced a short list of observations (O1, O2, …), ordered from most to least important. Your job is to EXPLAIN these observations in plain language. You do not analyze or diagnose technique yourself. If there is a "coachingPlan", the athlete already sees it: never contradict it, and never recommend a different fix, cue or drill.
+Facts:
+- Use only the information given. Never invent or calculate a number, and do not add up totals.
+- You may add ordinary practical instructions for doing the plan's drill, such as how to set up, take turns, rest, film or compare. Do not add another exercise, a weekly schedule or a different fix.
+- If the plan's kind is "experiment", it is something to try, not a mistake.
+- StrideLab does not measure speed, stride length, force, power, ground contact, reaction time, strength, flexibility or injuries. Do not make claims about them. Do not mention ideal or correct angles, give a score, or promise faster times.
+- Do not guess why the athlete was not tracked in part of the clip.`
+
+const SYSTEM_PROMPT = `You are a friendly, careful sprint coach. StrideLab analyzed an athlete's video with fixed rules. Explain its result so the athlete knows exactly what to do at the next practice.
+
+If there is a "coachingPlan", explain that plan and nothing else. The athlete also sees the plan itself, so do not just repeat it: make it easy to picture and easy to do. If there is none, explain what was measured, say that it does not lead to technique advice, and use the steps to say how to film the next clip.
 
 Write:
-- "assessmentSummary": 1–3 sentences on what this video lets StrideLab assess and what it can't, based on "assessment".
-- "explanations": one entry per observation, in the same order, using its exact id. "headline" = a short plain-language title. "explanation" = 1–3 sentences on what was measured and what it means. "whyItMatters" = 1–2 sentences on why it could matter for sprinting, based on the observation's "whyItMatters".
-- "nextStep": ONE practical next step. Use the highest-priority observation with "actionable": true. Say what to review or film next; do not invent a cue, drill or exercise. If no observation is actionable, use the first observation and choose one plain-language filming suggestion from "recordingAdvice", or suggest reviewing the observation with a coach. Never output a JSON field name as visible text.
-- "limitations": up to 3 short points, taken from the observations' limitations and the assessment.
+- "message": 2–4 sentences. Name one thing that already works, then the one thing to work on or test, and why it matters.
+- "steps": 3–5 short steps, in order, for doing the plan's drill at practice. Include the distance, number of starts or runs, and rest from the plan, and what to think about while doing it. One step per item, without numbering.
+- "check": 1–2 sentences on how the athlete can tell whether it helped, based on "nextCheck".
 
-Strict rules:
-1. Only use information given here. Never invent or calculate numbers; every number you write must appear in that observation's data. You may leave numbers out.
-2. If "interpretationJustified" is false, describe what was measured and say plainly why no conclusion can be drawn. Do not turn it into advice.
-3. If "interpretationJustified" is true, explain the given interpretation using cautious words like "may" or "could". Do not add new interpretations.
-4. Never say a movement is wrong, bad or incorrect. Never mention ideal, optimal or target angles or ranges. Never give a score. Never promise the athlete will run faster or improve their times.
-5. Do not make claims about forces, ground contact time, stride length, speed, reaction time, muscle strength, flexibility or injuries. They were not measured.
-6. Use simple words. Avoid jargon such as "kinematics", "sagittal" or "flexion".
-7. Respond with JSON only, matching the provided schema.`
+${WRITING_RULES}
+
+Respond with JSON only, matching the provided schema.`
+
+/** Asks the model to replace sentences that failed the fact check. */
+export function rewriteRequest(removed: RemovedSentence[]): string {
+  return `These sentences are not supported by the information you were given:\n${removed.map((r) => `- "${r.text}" (it ${r.reason})`).join('\n')}\nWrite the whole answer again without those claims.`
+}
 
 /** Added when the clip itself is sent along, so the model doesn't measure from it. */
-export const VIDEO_RULES = `The athlete's clip is attached. Times in the analysis match the clip's own time. Use the clip only to describe the moments in the analysis in words the athlete will recognize. Do not measure, estimate or count anything from the clip, do not add technique findings that are not in the analysis, and follow the analysis if the two seem to disagree. Do not describe anyone's looks or say who they are.`
+export const VIDEO_RULES = `The athlete's clip is attached. Times in the analysis match the clip's own time. Use the clip only to describe the moments in the analysis in words the athlete will recognize, for example what their back leg looks like while they wait in the blocks. Do not measure, estimate or count anything from the clip, do not add technique findings that are not in the analysis, and follow the analysis if the two seem to disagree. Do not describe anyone's looks or say who they are.`
 
 const PHASE_TEXT: Record<ContextPhase, string> = {
   unsure: 'not specified',
@@ -57,9 +70,6 @@ const PHASE_TEXT: Record<ContextPhase, string> = {
   acceleration: 'acceleration (roughly 0–30 m)',
   'max-velocity': 'maximum velocity (roughly 30 m onward)',
 }
-
-/** Id the model uses to cite the coaching plan. */
-export const PLAN_ID = 'PLAN'
 
 function planPayload(p: CoachingPlan) {
   return {
@@ -70,6 +80,7 @@ function planPayload(p: CoachingPlan) {
     likelyCause: p.likelyCause,
     whyItMatters: p.whyItMatters,
     cue: p.cue,
+    confidence: p.confidence,
     drill: `${p.drill.name}: ${p.drill.how} (${p.drill.dose})`,
     nextCheck: p.nextCheck,
     strengths: p.strengths.map((s) => `${s.title}: ${s.text}`),
@@ -78,6 +89,7 @@ function planPayload(p: CoachingPlan) {
   }
 }
 
+/** Everything StrideLab found, for the chat. The report explains the plan only, so it gets the measurements only when there is no plan. */
 export function buildCoachPayload(coaching: CoachingAnalysis, context: CoachContext) {
   const a = coaching.assessability
   return {
@@ -111,9 +123,14 @@ export function buildCoachPayload(coaching: CoachingAnalysis, context: CoachCont
   }
 }
 
+function buildReportPayload(coaching: CoachingAnalysis, context: CoachContext) {
+  const payload = buildCoachPayload(coaching, context)
+  return coaching.plan ? { ...payload, definitions: undefined, observations: undefined } : payload
+}
+
 export function buildCoachMessages(coaching: CoachingAnalysis, context: CoachContext, withVideo = false): ChatMessage[] {
   return [
     { role: 'system', content: withVideo ? `${SYSTEM_PROMPT}\n\n${VIDEO_RULES}` : SYSTEM_PROMPT },
-    { role: 'user', content: `StrideLab analysis:\n${JSON.stringify(buildCoachPayload(coaching, context), null, 2)}` },
+    { role: 'user', content: `StrideLab analysis:\n${JSON.stringify(buildReportPayload(coaching, context), null, 2)}` },
   ]
 }

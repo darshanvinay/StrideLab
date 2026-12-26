@@ -16,7 +16,7 @@ const HIPS_LOW = 5
 const HIPS_HIGH = 36
 const FRONT_KNEE_OPEN = 115
 const FRONT_KNEE_CLOSED = 75
-/** Studies report 90° to 136° for fast sprinters; the margin allows for a pose model that can read this knee about 10° too straight. */
+/** Studies report 90° to 136° for fast sprinters; the margin allows for a pose model that can read this knee 10° to 20° too straight, as hand checks of a real clip showed. */
 const REAR_KNEE_OPEN = 146
 /** Torso above horizontal: finalists leave the first step at about 43°. */
 const FIRST_STEPS_UPRIGHT = 60
@@ -118,8 +118,8 @@ function assessSet(set: SetPosition): { findings: Finding[]; strengths: PlanStre
   if (rear !== null && rear > REAR_KNEE_OPEN) {
     findings.push({
       id: 'rear-knee-open',
-      observed: `In “set”, your back knee looked fairly straight, at about ${rear}° (180° is fully straight). World 60 m finalists averaged ${ref.setRearKnee.mean}°.`,
-      degrees: [rear, 180, ref.setRearKnee.mean],
+      observed: `In “set”, your back knee looked fairly straight, at about ${rear}° (180° is fully straight). World 60 m finalists averaged ${ref.setRearKnee.mean}°. StrideLab can read this knee 10° to 20° too straight, so your real angle may be smaller.`,
+      degrees: [rear, 180, 10, 20, ref.setRearKnee.mean],
       confidence: 'low',
       keyTimesS,
       experiment: true,

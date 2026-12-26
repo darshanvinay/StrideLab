@@ -121,7 +121,13 @@ export function analyzeCoaching(analysis: AnalysisResult, measurements: FrameMea
     if (steps.length >= 2) cannotAssess.push(`Step timing is only accurate to about ${Math.round(1000 / sampleFps)} ms at ${sampleFps} analyzed frames per second.`)
     advice.add('Record at 60 frames per second or more if your phone allows.')
   }
-  if (posePct < 0.7) advice.add('The athlete was not detected in many frames: use better lighting and keep one athlete clearly in frame.')
+  if (posePct < 0.7) {
+    // Say when tracking was lost, and don't guess why: most often the athlete has run too far away.
+    const lastS = analysis.frames.findLast((f) => f.landmarks)?.timeMs ?? 0
+    const lostEarly = lastS / 1000 < clipEndS - 1
+    if (lostEarly) cannotAssess.push(`You were tracked until ${(lastS / 1000).toFixed(1)} s. Nothing after that is judged.`)
+    advice.add(lostEarly ? 'To judge more steps, stay large in the frame until the end of the clip.' : 'You were not detected in many frames. Keep your whole body large and clearly visible in the frame.')
+  }
   if (cameraFollowsAthlete) canAssess.push('The camera follows you, so movement is measured relative to your body rather than the track.')
 
   const ctx: ObservationContext = { analysis, measurements, signals, onset, steps, viewpoint, context, contextSource }

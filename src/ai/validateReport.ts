@@ -1,32 +1,15 @@
-import type { CoachingObservation } from '../coaching/types'
-import { observationEvidence, type Evidence } from './evidence'
-import { checkText } from './factCheck'
+import type { CoachingAnalysis } from '../coaching/types'
+import { clipEvidence, observationEvidence, planEvidence } from './evidence'
+import { keepSupported, type RemovedSentence } from './factCheck'
+import { plainIds } from './plainIds'
 import { RawReportSchema, type RawReport } from './reportSchema'
 
-export interface ObservationExplanation {
-  headline: string
-  explanation: string
-  whyItMatters: string
-}
-
-export interface ValidatedNextStep {
-  observationId: string
-  focus: string
-}
-
-export interface RemovedItem {
-  section: 'summary' | 'explanation' | 'next step' | 'limitation'
-  title: string
-  reason: string
-}
-
 export interface ValidatedReport {
-  assessmentSummary: string | null
-  /** Explanations keyed by observation id. Observations without one fall back to the computed text. */
-  explanations: Record<string, ObservationExplanation>
-  nextStep: ValidatedNextStep | null
-  limitations: string[]
-  removed: RemovedItem[]
+  message: string
+  steps: string[]
+  check: string | null
+  /** Sentences the fact check took out, with the reason. */
+  removed: RemovedSentence[]
 }
 
 export class ReportFormatError extends Error {
@@ -61,64 +44,23 @@ export function parseRawReport(text: string): RawReport {
   return result.data
 }
 
-const norm = (id: string) => id.trim().toUpperCase()
-
 /**
- * Checks a structurally valid report against the computed observations and
- * removes anything unsupported. The model can only explain observations that
- * exist and cannot introduce numbers. Cues and drills come only from the
- * coaching plan. `clip` holds facts about the clip that any text may use.
+ * Removes every sentence the evidence doesn't support. With a plan, only the
+ * plan and facts about the clip count as evidence, because that is all the
+ * model was asked to explain.
  */
-export function validateReport(raw: RawReport, observations: CoachingObservation[], clip: Evidence = { texts: [] }): ValidatedReport {
-  const all = [...observations.map(observationEvidence), clip]
-  const byId = new Map(observations.map((o) => [norm(o.id), o]))
-  const removed: RemovedItem[] = []
-
-  const explanations: Record<string, ObservationExplanation> = {}
-  for (const e of raw.explanations) {
-    const obs = byId.get(norm(e.observationId))
-    if (!obs) {
-      removed.push({ section: 'explanation', title: e.headline, reason: `referred to an unknown observation (${e.observationId})` })
-      continue
-    }
-    if (explanations[obs.id]) continue
-    const reason = checkText(`${e.headline} ${e.explanation} ${e.whyItMatters}`, [observationEvidence(obs), clip])
-    if (reason) {
-      removed.push({ section: 'explanation', title: e.headline, reason })
-      continue
-    }
-    explanations[obs.id] = { headline: e.headline, explanation: e.explanation, whyItMatters: e.whyItMatters }
+export function validateReport(raw: RawReport, coaching: CoachingAnalysis): ValidatedReport {
+  const evidence = [...(coaching.plan ? [planEvidence(coaching.plan)] : coaching.observations.map(observationEvidence)), clipEvidence(coaching)]
+  const removed: RemovedSentence[] = []
+  const keep = (text: string) => {
+    const result = keepSupported(plainIds(text, coaching), evidence)
+    removed.push(...result.removed)
+    return result.text
   }
-
-  let nextStep: ValidatedNextStep | null = null
-  const ns = raw.nextStep
-  const nsObs = byId.get(norm(ns.observationId))
-  const expectedNextStep = observations.find((o) => o.actionable) ?? observations[0]
-  if (!nsObs) {
-    removed.push({ section: 'next step', title: ns.focus, reason: `referred to an unknown observation (${ns.observationId})` })
-  } else if (expectedNextStep && nsObs.id !== expectedNextStep.id) {
-    removed.push({ section: 'next step', title: ns.focus, reason: `used ${nsObs.id} instead of the highest-priority eligible observation (${expectedNextStep.id})` })
-  } else {
-    const focusReason = checkText(ns.focus, [observationEvidence(nsObs), clip])
-    if (focusReason) {
-      removed.push({ section: 'next step', title: ns.focus, reason: focusReason })
-    } else {
-      nextStep = { observationId: nsObs.id, focus: ns.focus }
-    }
-  }
-
-  let assessmentSummary: string | null = raw.assessmentSummary
-  const summaryReason = checkText(raw.assessmentSummary, all)
-  if (summaryReason) {
-    removed.push({ section: 'summary', title: 'Summary', reason: summaryReason })
-    assessmentSummary = null
-  }
-
-  const limitations = raw.limitations.filter((l) => {
-    const reason = checkText(l, all)
-    if (reason) removed.push({ section: 'limitation', title: l, reason })
-    return !reason
-  })
-
-  return { assessmentSummary, explanations, nextStep, limitations, removed }
+  const message = keep(raw.message)
+  // The list is numbered on the page, so the model's own numbering is dropped.
+  const steps = raw.steps.map((step) => keep(step.replace(/^(?:step\s*)?\d+[.):]\s+/i, ''))).filter(Boolean)
+  const check = keep(raw.check) || null
+  if (!message) throw new ReportFormatError(`The explanation was removed because it ${removed[0]?.reason ?? 'was empty'}.`)
+  return { message, steps, check, removed }
 }

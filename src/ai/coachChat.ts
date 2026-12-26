@@ -1,19 +1,18 @@
 import { z } from 'zod'
 import type { CoachingAnalysis } from '../coaching/types'
 import { clipEvidence, observationEvidence, planEvidence, type Evidence } from './evidence'
-import { keepSupported } from './factCheck'
-import { buildCoachPayload, PLAN_ID, VIDEO_RULES, type CoachContext } from './prompt'
+import { keepSupported, type RemovedSentence } from './factCheck'
+import { PLAN_ID, plainIds } from './plainIds'
+import { generateChecked } from './generateChecked'
+import { buildCoachPayload, VIDEO_RULES, WRITING_RULES, type CoachContext } from './prompt'
 import type { ChatMessage, CoachProvider, CoachVideo, GenerateProgress } from './types'
 import { extractJson, ReportFormatError } from './validateReport'
 
-/** Extra limitations are cut, because a long list is no reason to lose a good answer. */
-const MAX_LIMITATIONS = 3
 const MIN_ANSWER_CHARS = 10
 
 const AnswerSchema = z.object({
   answer: z.string().trim().min(10).max(1800),
   citedObservationIds: z.array(z.string().trim()),
-  limitations: z.array(z.string().trim()),
 })
 
 const ANSWER_JSON_SCHEMA = {
@@ -21,18 +20,16 @@ const ANSWER_JSON_SCHEMA = {
   properties: {
     answer: { type: 'string' },
     citedObservationIds: { type: 'array', items: { type: 'string' } },
-    limitations: { type: 'array', items: { type: 'string' } },
   },
-  required: ['answer', 'citedObservationIds', 'limitations'],
+  required: ['answer', 'citedObservationIds'],
   additionalProperties: false,
 }
 
 export interface CoachAnswer {
   answer: string
   citedObservationIds: string[]
-  limitations: string[]
-  /** Why sentences were removed from the answer, one entry per sentence. */
-  removed: string[]
+  /** Sentences the fact check took out, with the reason. */
+  removed: RemovedSentence[]
 }
 
 export interface ConversationTurn {
@@ -40,18 +37,17 @@ export interface ConversationTurn {
   content: string
 }
 
-const CHAT_SYSTEM = `You are StrideLab's careful sprint coaching assistant. Answer follow-up questions using only the supplied structured analysis and conversation.
+const CHAT_SYSTEM = `You are a friendly, careful sprint coach answering an athlete's follow-up question about their StrideLab analysis.
 
-Rules:
-- Distinguish direct measurements from rule-based interpretations.
-- Cite the exact ids that support the answer. Do not cite an observation that does not support the claim.
-- Every number must appear in the cited observation or plan, or in the assessment. Do not invent or calculate new numbers.
-- Never make claims about speed, stride length, force, ground contact, reaction time, muscle strength, flexibility, injuries, ideal angles or performance improvements. If asked, say that StrideLab does not measure it.
-- Cite the coachingPlan by its id when you use it. For what to work on, use its fix, cue, drill and next check, and do not recommend anything that contradicts it.
-- Only suggest a cue, drill or exercise that is in the coachingPlan, and cite the plan. If there is no coachingPlan, do not suggest one.
-- If the footage cannot answer the question, say so clearly and name the missing evidence or better recording setup.
-- Keep the answer concise, practical, and appropriate for a young athlete.
-- Return JSON only with answer, citedObservationIds, and at most 3 short limitations.`
+- Answer the question itself, completely enough to act on. If they ask how to do the drill, explain how to set up, what to do on each start or run, how many, how far, how long to rest, what to think about, and how to compare the results.
+- Use at most 8 short sentences. For instructions, put each step on its own line.
+- For what to work on, use the "coachingPlan". Do not recommend anything that contradicts it. If there is no plan, do not suggest a drill.
+- If the footage cannot answer the question, say so in one sentence and say what to film instead. Do not list other limits.
+- In "citedObservationIds", list the ids of the observations you used, or "${PLAN_ID}" for the plan. Do not write ids in the answer.
+
+${WRITING_RULES}
+
+Respond with JSON only, matching the provided schema.`
 
 export function buildCoachChatMessages(
   coaching: CoachingAnalysis,
@@ -64,7 +60,7 @@ export function buildCoachChatMessages(
   return [
     { role: 'system', content: withVideo ? `${CHAT_SYSTEM}\n\n${VIDEO_RULES}` : CHAT_SYSTEM },
     { role: 'user', content: `Structured StrideLab analysis:\n${JSON.stringify(buildCoachPayload(coaching, context), null, 2)}` },
-    { role: 'assistant', content: 'I will answer only from these observations and their stated limitations.' },
+    { role: 'assistant', content: 'I will answer only from this analysis.' },
     ...recent,
     { role: 'user', content: question.trim().slice(0, 600) },
   ]
@@ -83,11 +79,12 @@ export function validateCoachAnswer(raw: unknown, coaching: CoachingAnalysis): C
   const unknown = cited.filter((id) => !byId.has(id))
   if (unknown.length) throw new ReportFormatError(`The coach cited unknown observation(s): ${unknown.join(', ')}.`)
 
-  const evidence = [...cited.map((id) => byId.get(id) as Evidence), clipEvidence(coaching)]
-  const answer = keepSupported(parsed.data.answer, evidence)
-  if (answer.text.length < MIN_ANSWER_CHARS) throw new ReportFormatError(`The coach response was removed because it ${answer.removed[0] ?? 'was empty'}.`)
-  const limitations = parsed.data.limitations.filter((l) => l && !keepSupported(l, evidence).removed.length).slice(0, MAX_LIMITATIONS)
-  return { answer: answer.text, citedObservationIds: cited, limitations, removed: answer.removed }
+  // The athlete always sees the plan, so an answer may use it without citing it.
+  const plan = coaching.plan ? [planEvidence(coaching.plan)] : []
+  const observations = cited.filter((id) => id !== PLAN_ID).map((id) => byId.get(id) as Evidence)
+  const answer = keepSupported(plainIds(parsed.data.answer, coaching), [...observations, ...plan, clipEvidence(coaching)])
+  if (answer.text.length < MIN_ANSWER_CHARS) throw new ReportFormatError(`The coach response was removed because it ${answer.removed[0]?.reason ?? 'was empty'}.`)
+  return { answer: answer.text, citedObservationIds: cited, removed: answer.removed }
 }
 
 export async function generateCoachAnswer(
@@ -98,9 +95,7 @@ export async function generateCoachAnswer(
   question: string,
   options: { signal: AbortSignal; onProgress?: (progress: GenerateProgress) => void; video?: CoachVideo },
 ): Promise<CoachAnswer> {
-  const text = await provider.generate(
-    { messages: buildCoachChatMessages(coaching, context, history, question, options.video !== undefined), schema: ANSWER_JSON_SCHEMA, video: options.video },
-    options,
-  )
-  return validateCoachAnswer(extractJson(text), coaching)
+  const { video, ...rest } = options
+  const messages = buildCoachChatMessages(coaching, context, history, question, video !== undefined)
+  return generateChecked(provider, { messages, schema: ANSWER_JSON_SCHEMA, video }, (text) => validateCoachAnswer(extractJson(text), coaching), rest)
 }

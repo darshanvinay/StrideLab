@@ -3,13 +3,14 @@ import type { AnalysisSummary } from '../../analysis/types'
 import type { ValidatedReport } from '../../ai/validateReport'
 import type { CoachingAnalysis, CoachingObservation, Confidence } from '../../coaching/types'
 import { AlertIcon, CheckIcon, InfoIcon, XIcon } from '../icons'
+import { CoachExplanation } from './CoachExplanation'
 import { CoachingPlanCard } from './CoachingPlanCard'
 import { TimeChip } from './TimeChip'
 
 interface CoachReportViewProps {
   coaching: CoachingAnalysis
   summary: AnalysisSummary
-  /** AI explanations, when generated. The report is complete without them. */
+  /** The AI explanation, when generated. The report is complete without them. */
   report: ValidatedReport | null
   onSeek: (timeS: number) => void
   /** Extra content for the detailed section (e.g. data sent to the model). */
@@ -28,20 +29,17 @@ function SectionTitle({ children }: { children: ReactNode }) {
 
 function ObservationCard({
   o,
-  report,
   onSeek,
   emphasis,
 }: {
   o: CoachingObservation
-  report: ValidatedReport | null
   onSeek: (t: number) => void
   emphasis?: boolean
 }) {
-  const ai = report?.explanations[o.id]
   return (
     <article className={`rounded-xl border p-4 ${emphasis ? 'border-lime-accent/40 bg-lime-accent/[0.03]' : 'border-ink-700 bg-ink-800/40'}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h4 className={`font-medium text-ink-100 ${emphasis ? 'text-base' : ''}`}>{ai?.headline ?? o.title}</h4>
+        <h4 className={`font-medium text-ink-100 ${emphasis ? 'text-base' : ''}`}>{o.title}</h4>
         <div className="flex flex-wrap gap-1.5">
           {!o.interpretation.justified && (
             <span className="rounded bg-ink-700 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-ink-300">Measured only</span>
@@ -50,10 +48,10 @@ function ObservationCard({
         </div>
       </div>
 
-      <p className="mt-2 text-sm leading-relaxed text-ink-100">{ai?.explanation ?? o.interpretation.text}</p>
+      <p className="mt-2 text-sm leading-relaxed text-ink-100">{o.interpretation.text}</p>
       <p className="mt-2 text-sm leading-relaxed text-ink-400">
         <span className="text-ink-300">Why it matters: </span>
-        {ai?.whyItMatters ?? o.whyItMatters}
+        {o.whyItMatters}
       </p>
 
       <div className="mt-3 rounded-lg bg-ink-900 p-3">
@@ -95,16 +93,11 @@ function ObservationCard({
   )
 }
 
-function NextStep({ coaching, report, onSeek }: { coaching: CoachingAnalysis; report: ValidatedReport | null; onSeek: (t: number) => void }) {
-  // Defense in depth for stale reports generated before validation tightened.
-  const ai = report?.nextStep && !/^(neededEvidence|interpretationJustified|whyItMatters|observationId)$/i.test(report.nextStep.focus) ? report.nextStep : null
-  const target = ai ? coaching.observations.find((o) => o.id === ai.observationId) : coaching.observations.find((o) => o.actionable)
-  // Deterministic fallback when no AI next step is available.
-  const focus =
-    ai?.focus ??
-    (target
-      ? `Review “${target.title.toLowerCase()}” at the highlighted moments, ideally with your coach.`
-      : coaching.assessability.recordingAdvice[0] ?? coaching.observations[0]?.neededEvidence[0] ?? 'Record another clip following the filming tips.')
+function NextStep({ coaching, onSeek }: { coaching: CoachingAnalysis; onSeek: (t: number) => void }) {
+  const target = coaching.observations.find((o) => o.actionable)
+  const focus = target
+    ? `Review “${target.title.toLowerCase()}” at the highlighted moments, ideally with your coach.`
+    : (coaching.assessability.recordingAdvice[0] ?? coaching.observations[0]?.neededEvidence[0] ?? 'Record another clip following the filming tips.')
   return (
     <div className="rounded-xl border border-ink-700 bg-ink-800/40 p-4">
       <p className="text-sm font-medium text-ink-100">{focus}</p>
@@ -227,14 +220,15 @@ export function CoachReportView({ coaching, summary, report, onSeek, detailsExtr
   const supported = coaching.observations.filter((o) => o.interpretation.justified)
   const measuredOnly = coaching.observations.filter((o) => !o.interpretation.justified)
   const [strongest, ...otherSupported] = supported
-  const limitations = [...new Set([...a.cannotAssess, ...coaching.observations.flatMap((o) => o.limitations), ...(report?.limitations ?? [])])]
+  // What could not be assessed is listed above. A limit that only starts like a longer one says the same thing.
+  const allLimits = [...new Set(coaching.observations.flatMap((o) => o.limitations))]
+  const limitations = allLimits.filter((l) => !allLimits.some((other) => other !== l && other.startsWith(l.replace(/\.$/, ''))))
 
   const measurements = (
     <div className="space-y-7">
       {/* 1. What the video allows us to assess */}
       <section>
         <SectionTitle>What this video lets StrideLab assess</SectionTitle>
-        {report?.assessmentSummary && <p className="mb-3 text-[15px] leading-relaxed text-ink-100">{report.assessmentSummary}</p>}
         <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
           {a.canAssess.map((t) => (
             <li key={t} className="flex gap-2 text-ink-300">
@@ -255,7 +249,7 @@ export function CoachReportView({ coaching, summary, report, onSeek, detailsExtr
       {strongest ? (
         <section>
           <SectionTitle>{coaching.plan ? 'Clearest measurement' : 'Strongest supported observation'}</SectionTitle>
-          <ObservationCard o={strongest} report={report} onSeek={onSeek} emphasis />
+          <ObservationCard o={strongest} onSeek={onSeek} emphasis />
         </section>
       ) : coaching.plan ? null : (
         <section role="status" className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4">
@@ -284,7 +278,7 @@ export function CoachReportView({ coaching, summary, report, onSeek, detailsExtr
           <SectionTitle>{otherSupported.length > 0 ? 'Other findings' : 'What was measured'}</SectionTitle>
           <div className="space-y-3">
             {[...otherSupported, ...measuredOnly].map((o) => (
-              <ObservationCard key={o.id} o={o} report={report} onSeek={onSeek} />
+              <ObservationCard key={o.id} o={o} onSeek={onSeek} />
             ))}
           </div>
         </section>
@@ -294,7 +288,7 @@ export function CoachReportView({ coaching, summary, report, onSeek, detailsExtr
       {!coaching.plan && (
         <section>
           <SectionTitle>One practical next step</SectionTitle>
-          <NextStep coaching={coaching} report={report} onSeek={onSeek} />
+          <NextStep coaching={coaching} onSeek={onSeek} />
         </section>
       )}
 
@@ -313,35 +307,25 @@ export function CoachReportView({ coaching, summary, report, onSeek, detailsExtr
             All angles are 2D estimates from a single camera, not laboratory measurements.
           </li>
         </ul>
-        {report && report.removed.length > 0 && (
-          <details className="mt-3 rounded-lg border border-ink-700 p-3 text-xs">
-            <summary className="cursor-pointer text-ink-300">
-              {report.removed.length} AI-written item{report.removed.length === 1 ? ' was' : 's were'} removed because the data didn’t support{' '}
-              {report.removed.length === 1 ? 'it' : 'them'}
-            </summary>
-            <ul className="mt-2 space-y-1 pl-4 text-ink-400">
-              {report.removed.map((r, i) => (
-                <li key={i}>
-                  <span className="text-ink-300">
-                    {r.section}: “{r.title}”
-                  </span>{' '}
-                  — {r.reason}
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
       </section>
 
       <DetailedData coaching={coaching} summary={summary} onSeek={onSeek} extra={detailsExtra} />
     </div>
   )
-  if (!coaching.plan) return measurements
+  if (!coaching.plan) {
+    return (
+      <div className="space-y-7">
+        {report && <CoachExplanation report={report} stepsTitle="What to do next" />}
+        {measurements}
+      </div>
+    )
+  }
   // With a plan, the athlete gets the advice first; the evidence behind it is one click away.
   return (
     <div className="space-y-6">
+      {report && <CoachExplanation report={report} stepsTitle={`How to do it: ${coaching.plan.drill.name}`} />}
       <CoachingPlanCard plan={coaching.plan} onSeek={onSeek} />
-      <details className="rounded-xl border border-ink-700 p-4" open={report !== null}>
+      <details className="rounded-xl border border-ink-700 p-4">
         <summary className="cursor-pointer text-sm text-ink-100">All measurements, confidence and limits</summary>
         <div className="mt-5">{measurements}</div>
       </details>

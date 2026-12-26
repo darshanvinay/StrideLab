@@ -26,6 +26,10 @@ describe('reading numbers', () => {
     expect(read('O1 shows a 2D view of a 3-point start')).toEqual([])
   })
 
+  it('keeps a list number with its sentence', () => {
+    expect(sentences('Do this: 1. Set up. 2. Go.')).toEqual(['Do this: 1. Set up.', '2. Go.'])
+  })
+
   it('does not split decimals into sentences', () => {
     expect(sentences('At 1.47 s you rose. Then you ran.')).toEqual(['At 1.47 s you rose.', 'Then you ran.'])
   })
@@ -42,6 +46,7 @@ describe('invented claims are caught', () => {
     ['Add wall drives and A-skips three times a week.', /not in the coaching plan/],
     ['You will knock 0.2 off your 100m.', /performance/],
     ['This will help you run faster.', /performance/],
+    ['You will be faster.', /performance/],
     ['Practicing a left-foot lead will help.', /coaching plan/],
     ['Try this drill before training.', /coaching plan/],
     ['Aim for the ideal torso angle.', /ideal/],

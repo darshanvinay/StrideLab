@@ -1,41 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { CoachingObservation } from '../coaching/types'
+import { syntheticRunner } from '../coaching/__fixtures__/syntheticRunner'
+import { analyzeCoaching } from '../coaching/analyzeCoaching'
+import { computeAllMeasurements } from '../metrics/measurements'
 import type { RawReport } from './reportSchema'
 import { extractJson, parseRawReport, ReportFormatError, validateReport } from './validateReport'
 
-function obs(partial: Partial<CoachingObservation> & { id: string }): CoachingObservation {
-  return {
-    category: 'torso-progression',
-    title: 'Torso',
-    measured: 'measured',
-    interval: { startS: 1, endS: 2 },
-    keyTimesS: [1.2, 1.47],
-    whyItMatters: 'Matters.',
-    confidence: 'medium',
-    limitations: [],
-    interpretation: { justified: true, text: 'Sudden rise.' },
-    neededEvidence: [],
-    actionable: true,
-    priority: 90,
-    degrees: [45, 22, 23],
-    seconds: [1.2, 1.47],
-    ...partial,
-  }
-}
-
-const observations = [
-  obs({ id: 'O1' }),
-  obs({ id: 'O2', category: 'start-position', actionable: false, interpretation: { justified: false, text: 'No reference.' }, degrees: [50], seconds: [0, 0.6] }),
-]
+const analysis = syntheticRunner({ onsetS: 0.8, durationS: 4, setLean: 86, lean: (t) => (t < 0.9 ? 45 : 20) })
+const coaching = analyzeCoaching(analysis, computeAllMeasurements(analysis.frames, 1000, 1000), 'unsure')
+const plan = coaching.plan!
 
 const base: RawReport = {
-  assessmentSummary: 'This side-on clip shows your start and six steps.',
-  explanations: [
-    { observationId: 'O1', headline: 'Your torso rose suddenly', explanation: 'Your lean went from 45° to 22° in one step at 1.47 s.', whyItMatters: 'It shapes how you push.' },
-    { observationId: 'o2', headline: 'Start position', explanation: 'You started at about 50° of lean.', whyItMatters: 'Context for your first push.' },
-  ],
-  nextStep: { observationId: 'O1', focus: 'Rise gradually over your first steps.' },
-  limitations: ['Single 2D camera.'],
+  message: 'You start from a steady position. The one thing to work on comes next.',
+  steps: [`1. Set up for the ${plan.drill.name}.`, `Do this: ${plan.drill.dose}.`],
+  check: 'Film it from the side and compare the two clips.',
 }
 
 describe('text parsing helpers', () => {
@@ -44,69 +21,37 @@ describe('text parsing helpers', () => {
     expect(() => extractJson('no json here')).toThrow(ReportFormatError)
   })
   it('rejects reports missing required fields', () => {
-    expect(() => parseRawReport(JSON.stringify({ assessmentSummary: 'Only a summary here.' }))).toThrow(ReportFormatError)
-    expect(parseRawReport(JSON.stringify(base)).explanations).toHaveLength(2)
+    expect(() => parseRawReport(JSON.stringify({ message: 'Only a message here.' }))).toThrow(ReportFormatError)
+    expect(parseRawReport(JSON.stringify(base)).steps).toHaveLength(2)
   })
 })
 
 describe('validateReport', () => {
-  it('keeps supported explanations, matching ids case-insensitively', () => {
-    const r = validateReport(base, observations)
-    expect(Object.keys(r.explanations)).toEqual(['O1', 'O2'])
-    expect(r.nextStep).toEqual({ observationId: 'O1', focus: base.nextStep.focus })
-    expect(r.removed).toHaveLength(0)
+  it('keeps an explanation of the plan and drops the model’s own numbering', () => {
+    const r = validateReport(base, coaching)
+    expect(r).toMatchObject({ message: base.message, check: base.check, removed: [] })
+    expect(r.steps[0]).toBe(`Set up for the ${plan.drill.name}.`)
   })
 
-  it('drops explanations for unknown observations or with invented numbers', () => {
-    const r = validateReport(
-      {
-        ...base,
-        explanations: [
-          { observationId: 'O9', headline: 'Ghost', explanation: 'Something we never measured.', whyItMatters: 'It does not.' },
-          { observationId: 'O1', headline: 'Lean', explanation: 'Your lean reached 30° at step 2.', whyItMatters: 'It shapes how you push.' },
-          { observationId: 'O2', headline: 'Start', explanation: 'You moved at 0.9 s.', whyItMatters: 'Context for the push.' },
-        ],
-      },
-      observations,
-    )
-    expect(r.explanations).toEqual({})
-    expect(r.removed.map((x) => x.reason)).toEqual([expect.stringMatching(/unknown/), expect.stringMatching(/30°/), expect.stringMatching(/0.9 s/)])
+  it('removes only the unsupported sentences and steps', () => {
+    const r = validateReport({ message: `${base.message} Your top speed was 9.4 m/s.`, steps: [...base.steps, 'Add wall drives every day.'], check: 'You will run faster.' }, coaching)
+    expect(r.message).toBe(base.message)
+    expect(r.steps).toHaveLength(2)
+    expect(r.check).toBeNull()
+    expect(r.removed.map((x) => x.reason)).toEqual([expect.stringMatching(/9.4/), expect.stringMatching(/not in the coaching plan/), expect.stringMatching(/performance/)])
   })
 
-  it('does not accept a number that only appears in a different observation', () => {
-    const r = validateReport(
-      { ...base, explanations: [{ observationId: 'O1', headline: 'Lean', explanation: 'You started at 50°.', whyItMatters: 'It shapes how you push.' }] },
-      observations,
-    )
-    expect(r.explanations.O1).toBeUndefined()
+  it('rejects a report whose message has nothing supported in it', () => {
+    expect(() => validateReport({ ...base, message: 'Your score is 6/10.' }, coaching)).toThrow(/score/)
   })
 
-  it('drops a next step that prescribes an exercise, because drills come only from the coaching plan', () => {
-    const r = validateReport({ ...base, nextStep: { ...base.nextStep, focus: 'Add wall drives before every session.' } }, observations)
-    expect(r.nextStep).toBeNull()
-    expect(r.removed[0].reason).toMatch(/not in the coaching plan/)
+  it('does not let the model prescribe a drill when there is no plan', () => {
+    const r = validateReport({ message: 'StrideLab measured your movement.', steps: ['Film from the side.', 'Do falling starts.'], check: 'Compare the clips.' }, { ...coaching, plan: null })
+    expect(r.steps).toEqual(['Film from the side.'])
   })
 
-  it('drops a next step that promises speed', () => {
-    const r = validateReport({ ...base, nextStep: { ...base.nextStep, focus: 'Fix this and you will run faster.' } }, observations)
-    expect(r.nextStep).toBeNull()
-  })
-
-  it('drops internal schema field names leaked as user-facing text', () => {
-    const r = validateReport({ ...base, nextStep: { ...base.nextStep, focus: 'neededEvidence' } }, observations)
-    expect(r.nextStep).toBeNull()
-    expect(r.removed[0].reason).toMatch(/internal report field name/)
-  })
-
-  it('requires the next step to use the highest-priority eligible observation', () => {
-    const r = validateReport({ ...base, nextStep: { ...base.nextStep, observationId: 'O2' } }, observations)
-    expect(r.nextStep).toBeNull()
-    expect(r.removed[0].reason).toMatch(/highest-priority eligible observation/)
-  })
-
-  it('removes a summary with an unsupported number and bad limitations', () => {
-    const r = validateReport({ ...base, assessmentSummary: 'Your knee reached 15° which is unusual.', limitations: ['Fine.', 'Your score is 6/10.'] }, observations)
-    expect(r.assessmentSummary).toBeNull()
-    expect(r.limitations).toEqual(['Fine.'])
+  it('never shows internal ids', () => {
+    const r = validateReport({ ...base, message: 'To work on this, follow plan PLAN: keep it simple (PLAN, O1).' }, coaching)
+    expect(r.message).toBe('To work on this, follow your plan: keep it simple.')
   })
 })
